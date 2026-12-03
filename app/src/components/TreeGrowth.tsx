@@ -78,5 +78,5 @@ export default function TreeGrowth({ track, className = "" }: { track: RefObject
     };
   }, [track]);
 
-  return <canvas ref={ref} aria-hidden width={640} height={562} className={className} />;
+  return <canvas ref={ref} aria-hidden width={940} height={825} className={className} />;
 }
