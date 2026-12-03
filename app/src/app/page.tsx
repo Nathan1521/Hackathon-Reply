@@ -1,6 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import SiteNav from "@/components/SiteNav";
-import { ButtonLink, Logo } from "@/components/ui";
+import Link from "next/link";
+import { ButtonLink, LogoMark } from "@/components/ui";
 import Hero from "@/components/landing/Hero";
 import Flow from "@/components/landing/Flow";
 import { SmoothScroll, SplitReveal, Magnetic } from "@/components/fx/Motion";
@@ -39,7 +40,16 @@ export default function Home() {
 
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-[13px] text-muted md:px-8">
-          <Logo className="text-[16px]" />
+          <span className="flex items-center gap-2 font-serif text-[16px] text-ink">
+            <LogoMark />
+            <span>
+              boucle
+              {/* bouton caché : le point mène à /brainrot */}
+              <Link href="/brainrot" aria-label="?" className="-my-2 -mr-2 inline-block cursor-default py-2 pr-2 text-koi">
+                .
+              </Link>
+            </span>
+          </span>
           <span>Hackathon Reply · AI on Campus · 2026</span>
         </div>
       </footer>

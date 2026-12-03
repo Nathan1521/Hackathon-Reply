@@ -191,3 +191,13 @@ html.lenis body {
     color: black;
   }
 }
+
+/* Page /brainrot */
+@keyframes bubble {
+  from { transform: translateY(0); opacity: 0.8; }
+  to { transform: translateY(-260px); opacity: 0; }
+}
+@keyframes wiggle {
+  from { transform: rotate(-12deg); }
+  to { transform: rotate(12deg); }
+}
