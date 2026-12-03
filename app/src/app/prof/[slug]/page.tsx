@@ -151,7 +151,7 @@ export default function Dashboard() {
           <div className="flex items-center gap-2">
             <Badge tone="accent">Skill v{currentVersion}</Badge>
             {daysToExam !== null && daysToExam > 0 && <Badge tone="gold">Examen dans {daysToExam} j</Badge>}
-            <button onClick={refresh} className="grid h-8 w-8 cursor-pointer place-items-center rounded-full text-muted hover:bg-black/5" aria-label="Actualiser">
+            <button onClick={refresh} className="grid h-8 w-8 cursor-pointer place-items-center rounded-full text-muted hover:bg-white/5" aria-label="Actualiser">
               <RefreshCw size={15} className={cx(refreshing && "animate-spin")} />
             </button>
           </div>
@@ -167,14 +167,14 @@ export default function Dashboard() {
               )}
             >
               <t.icon size={15} /> {t.t}
-              {t.id === "patches" && pendingPatches > 0 && <span className="grid h-4.5 min-w-4.5 place-items-center rounded-full bg-warn px-1 text-[10.5px] text-white">{pendingPatches}</span>}
+              {t.id === "patches" && pendingPatches > 0 && <span className="grid h-4.5 min-w-4.5 place-items-center rounded-full bg-warn px-1 text-[10.5px] text-paper">{pendingPatches}</span>}
             </button>
           ))}
         </div>
       </header>
 
       {data.offline && (
-        <div className="bg-gold-soft px-5 py-2 text-center text-[12.5px] text-[#8a6118]">Mode hors ligne : données de démo locales.</div>
+        <div className="bg-gold-soft px-5 py-2 text-center text-[12.5px] text-gold">Mode hors ligne : données de démo locales.</div>
       )}
 
       <main key={tab} className="rise mx-auto w-full max-w-7xl flex-1 px-5 py-8">
@@ -238,7 +238,7 @@ function Overview({ stats, go }: { stats: Stats; go: (t: TabId) => void }) {
     <div className="space-y-6">
       {stats.alert && (
         <div className="flex flex-col gap-4 rounded-2xl border border-warn/30 bg-warn-soft/60 p-5 md:flex-row md:items-center">
-          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-warn text-white">
+          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-warn text-paper">
             <AlertTriangle size={19} />
           </div>
           <div className="flex-1">
@@ -281,7 +281,7 @@ function Overview({ stats, go }: { stats: Stats; go: (t: TabId) => void }) {
                   <span>{n.notion}</span>
                   <span className="text-muted">{n.total} fiches</span>
                 </div>
-                <div className="flex h-3 overflow-hidden rounded-full bg-black/[0.04]" style={{ width: `${(n.total / maxNotion) * 100}%` }}>
+                <div className="flex h-3 overflow-hidden rounded-full bg-white/[0.06]" style={{ width: `${(n.total / maxNotion) * 100}%` }}>
                   {ERROR_TYPES.map((t) =>
                     n.types[t.id] ? <div key={t.id} title={`${t.label} : ${n.types[t.id]}`} style={{ width: `${(n.types[t.id] / n.total) * 100}%`, background: t.color }} /> : null
                   )}
@@ -339,7 +339,7 @@ function Overview({ stats, go }: { stats: Stats; go: (t: TabId) => void }) {
                   <td className="px-3 py-3 text-right tabular-nums">{e.n}</td>
                   <td className="px-3 py-3">
                     <div className="flex items-center gap-2">
-                      <div className="h-1.5 w-24 rounded-full bg-black/[0.05]">
+                      <div className="h-1.5 w-24 rounded-full bg-white/[0.07]">
                         <div className="h-1.5 rounded-full bg-warn" style={{ width: `${e.errRate}%` }} />
                       </div>
                       <span className="tabular-nums text-muted">{e.errRate} %</span>
@@ -498,7 +498,7 @@ function Students({ sessions, cards }: { sessions: Session[]; cards: DifficultyC
                     {shared.length ? (
                       <div className="flex flex-wrap gap-1.5">
                         {shared.map((s) => (
-                          <button key={s.id} onClick={() => setOpen(s)} className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-accent-soft px-2.5 py-0.5 text-[12px] font-medium text-accent hover:bg-accent hover:text-white">
+                          <button key={s.id} onClick={() => setOpen(s)} className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-accent-soft px-2.5 py-0.5 text-[12px] font-medium text-accent hover:bg-accent hover:text-paper">
                             <Eye size={12} /> {s.exercise_ref}
                           </button>
                         ))}
@@ -532,7 +532,7 @@ function Transcript({ session, onClose }: { session: Session; onClose: () => voi
       .then(({ data }) => setMsgs(data ?? []));
   }, [session.id]);
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-ink/30" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/70" onClick={onClose}>
       <div className="rise flex h-full w-full max-w-lg flex-col bg-paper shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between border-b border-line px-6 py-4">
           <div>
@@ -553,7 +553,7 @@ function Transcript({ session, onClose }: { session: Session; onClose: () => voi
               <div
                 className={cx(
                   "max-w-[85%] rounded-2xl px-4 py-2.5 text-[13.5px] leading-relaxed",
-                  m.role === "student" ? "rounded-br-md bg-ink text-paper" : "rounded-bl-md border border-line bg-white"
+                  m.role === "student" ? "rounded-br-md bg-ink text-paper" : "rounded-bl-md border border-line bg-card"
                 )}
               >
                 <RichText text={m.content} />
@@ -791,12 +791,12 @@ function Patches({ data, onChange }: { data: Data; onChange: () => void }) {
                       <div className="text-[12.5px] text-muted">{m.l}</div>
                       <div className="mt-3 space-y-2">
                         {[
-                          ["v1", m.a, "#a3a198"],
-                          ["v2", m.b, "#2d5a4a"],
+                          ["v1", m.a, "#565d70"],
+                          ["v2", m.b, "#c6ff3d"],
                         ].map(([v, x, c]) => (
                           <div key={v as string} className="flex items-center gap-2 text-[12.5px]">
                             <span className="w-5 text-muted">{v}</span>
-                            <div className="h-2.5 flex-1 rounded-full bg-black/[0.04]">
+                            <div className="h-2.5 flex-1 rounded-full bg-white/[0.06]">
                               <div className="h-2.5 rounded-full" style={{ width: `${((x as number) / max) * 100}%`, background: c as string }} />
                             </div>
                             <span className="w-10 text-right tabular-nums">{fmt(x as number)}</span>
@@ -864,7 +864,7 @@ function SkillTab({ data }: { data: Data }) {
           <div className="mt-4 space-y-3">
             {data.versions.map((v, i) => (
               <div key={v.id} className="flex items-start gap-3">
-                <span className={cx("mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full text-[12px] font-medium", i === 0 ? "bg-accent text-white" : "bg-paper text-muted")}>
+                <span className={cx("mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full text-[12px] font-medium", i === 0 ? "bg-accent text-paper" : "bg-paper text-muted")}>
                   v{v.version}
                 </span>
                 <div>
@@ -890,7 +890,7 @@ function SkillTab({ data }: { data: Data }) {
         </div>
         <p className="mt-1 text-[13px] text-muted">Récupérez les fiches erreurs là où vous travaillez déjà.</p>
         <div className="mt-5 space-y-2.5">
-          <button onClick={exportCsv} className="flex w-full cursor-pointer items-center gap-3 rounded-xl border border-line-2 bg-white p-3.5 text-left hover:border-ink">
+          <button onClick={exportCsv} className="flex w-full cursor-pointer items-center gap-3 rounded-xl border border-line-2 bg-card p-3.5 text-left hover:border-ink">
             <Download size={17} className="text-accent" />
             <div className="flex-1">
               <div className="text-[14px] font-medium">Exporter les fiches (CSV)</div>

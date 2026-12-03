@@ -346,9 +346,9 @@ function Finish({
 
   const good = resolution !== "non_resolu" && resolution !== "solution_complete";
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/30 p-4" onClick={onCancel}>
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4" onClick={onCancel}>
       <div className="rise w-full max-w-lg rounded-3xl bg-paper p-7 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-        <div className={cx("grid h-12 w-12 place-items-center rounded-2xl", good ? "bg-accent text-white" : "bg-gold-soft text-[#8a6118]")}>
+        <div className={cx("grid h-12 w-12 place-items-center rounded-2xl", good ? "bg-accent text-paper" : "bg-gold-soft text-gold")}>
           {good ? <Check size={24} /> : <Flag size={22} />}
         </div>
         <div className="mt-5 font-serif text-3xl">{good ? "Bien joué." : "Séance terminée."}</div>
@@ -361,7 +361,7 @@ function Finish({
             <div className="text-[13px] font-medium">Ce que tu retiens de tes erreurs</div>
             <ul className="mt-2.5 space-y-2">
               {cards.map((c, i) => (
-                <li key={i} className="rounded-xl border border-line bg-white p-3 text-[13.5px] leading-snug">
+                <li key={i} className="rounded-xl border border-line bg-card p-3 text-[13.5px] leading-snug">
                   <span className="text-[11.5px] font-medium" style={{ color: typeColor(c.type) }}>
                     {typeLabel(c.type)}
                   </span>
@@ -374,8 +374,8 @@ function Finish({
         {!good && <p className="mt-5 text-[13.5px] leading-relaxed text-ink-2">Conseil : refais cet exercice demain, sans regarder. C&apos;est ce qui fixe la méthode.</p>}
 
         {canShare && (
-          <button onClick={() => setShare(!share)} className="mt-6 flex w-full cursor-pointer items-start gap-3 rounded-xl border border-line-2 bg-white p-3.5 text-left">
-            <span className={cx("mt-0.5 grid h-[18px] w-[18px] shrink-0 place-items-center rounded-[5px] border", share ? "border-accent bg-accent text-white" : "border-line-2")}>
+          <button onClick={() => setShare(!share)} className="mt-6 flex w-full cursor-pointer items-start gap-3 rounded-xl border border-line-2 bg-card p-3.5 text-left">
+            <span className={cx("mt-0.5 grid h-[18px] w-[18px] shrink-0 place-items-center rounded-[5px] border", share ? "border-accent bg-accent text-paper" : "border-line-2")}>
               {share && <Check size={12} strokeWidth={3} />}
             </span>
             <div>

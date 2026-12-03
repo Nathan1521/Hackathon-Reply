@@ -1,75 +1,196 @@
 @import "tailwindcss";
 
+/*
+  Boucle — palette « étang de nuit »
+  Fond abyssal, koï vermillon, lime acide, cyan électrique, magenta.
+  Les noms de tokens (paper, ink, accent…) sont gardés pour que toute l'app
+  bascule d'un coup.
+*/
 @theme {
-  --color-paper: #f7f5f0;
-  --color-card: #fffefb;
-  --color-ink: #1a1a17;
-  --color-ink-2: #3a3935;
-  --color-muted: #6b6a63;
-  --color-faint: #a3a198;
-  --color-line: #e5e2d9;
-  --color-line-2: #d6d2c6;
-  --color-accent: #2d5a4a;
-  --color-accent-2: #3f7a64;
-  --color-accent-soft: #e4efe9;
-  --color-warn: #b4531f;
-  --color-warn-soft: #f8e7dc;
-  --color-gold: #c08a2b;
-  --color-gold-soft: #f6ecd7;
-  --color-blue: #5b6fa8;
-  --color-blue-soft: #e6eaf5;
-  --font-sans: var(--font-inter);
-  --font-serif: var(--font-fraunces);
-  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --color-paper: #06070b;
+  --color-card: #0d1017;
+  --color-card-2: #131722;
+  --color-ink: #f3f0e8;
+  --color-ink-2: #c4c8d4;
+  --color-muted: #8a91a5;
+  --color-faint: #565d70;
+  --color-line: #1c2130;
+  --color-line-2: #2a3144;
+  --color-accent: #c6ff3d;
+  --color-accent-2: #dbff85;
+  --color-accent-soft: #18220a;
+  --color-warn: #ff2e74;
+  --color-warn-soft: #2b0b18;
+  --color-gold: #ff5a1f;
+  --color-gold-soft: #2c1309;
+  --color-blue: #5b8cff;
+  --color-blue-soft: #0f1733;
+  --color-koi: #ff4f1f;
+  --color-cyan: #36f0ff;
+  --color-magenta: #ff3dcb;
+  --font-sans: var(--font-body);
+  --font-serif: var(--font-display);
+  --font-display: var(--font-display);
+  --font-mono: var(--font-jet), ui-monospace, monospace;
 }
 
 html {
   background: var(--color-paper);
   color: var(--color-ink);
+  color-scheme: dark;
 }
 
 body {
   background: var(--color-paper);
-  font-family: var(--font-inter), system-ui, sans-serif;
+  font-family: var(--font-body), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
+  font-feature-settings: "ss01", "ss02";
+}
+
+/* Titres : Unbounded, plus serré qu'au naturel */
+.font-serif {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 500;
+  letter-spacing: -0.035em;
 }
 
 ::selection {
-  background: var(--color-accent-soft);
+  background: var(--color-koi);
+  color: #06070b;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2a3144 transparent;
+}
+
+/* Lenis */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
 }
 
 .prose-tutor strong {
   font-weight: 600;
+  color: var(--color-ink);
+}
+
+/* Grain de film sur tout le site */
+.grain {
+  pointer-events: none;
+  position: fixed;
+  inset: -50%;
+  z-index: 60;
+  opacity: 0.06;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 1.2s steps(6) infinite;
+}
+@keyframes grain {
+  0% { transform: translate(0, 0); }
+  20% { transform: translate(-3%, 2%); }
+  40% { transform: translate(2%, -4%); }
+  60% { transform: translate(-4%, -1%); }
+  80% { transform: translate(3%, 3%); }
+  100% { transform: translate(0, 0); }
+}
+
+/* Carte avec projecteur qui suit la souris (--mx/--my posés en JS) */
+.spot {
+  position: relative;
+  isolation: isolate;
+}
+.spot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), var(--spot, #ff4f1f), transparent 45%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.3s;
+  z-index: 1;
+  pointer-events: none;
+}
+.spot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), color-mix(in oklab, var(--spot, #ff4f1f) 12%, transparent), transparent 60%);
+  opacity: 0;
+  transition: opacity 0.3s;
+  z-index: -1;
+  pointer-events: none;
+}
+.spot:hover::before,
+.spot:hover::after {
+  opacity: 1;
+}
+
+/* Bandeau défilant */
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.marquee {
+  animation: marquee 38s linear infinite;
+}
+
+/* Texte contour */
+.outline-text {
+  color: transparent;
+  -webkit-text-stroke: 1.2px currentColor;
+}
+
+/* Petit halo qui respire */
+@keyframes breathe {
+  0%, 100% { opacity: 0.55; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+.breathe {
+  animation: breathe 2.4s ease-in-out infinite;
 }
 
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px);
+    filter: blur(4px);
   }
   to {
     opacity: 1;
     transform: none;
+    filter: none;
   }
 }
 .rise {
-  animation: rise 0.35s ease-out both;
+  animation: rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 @keyframes scan {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(100%);
-  }
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grain, .marquee, .breathe { animation: none; }
 }
 
 @media print {
-  .no-print {
+  .no-print, .grain {
     display: none !important;
   }
   body {
     background: white;
+    color: black;
   }
 }

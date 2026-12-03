@@ -85,11 +85,11 @@ export default function TutorChat({
               className={cx(
                 "max-w-[85%] rounded-2xl px-4 py-3 text-[14.5px] leading-relaxed",
                 m.role === "student" && "rounded-br-md bg-ink text-paper",
-                m.role === "tutor" && !m.kind && "rounded-bl-md bg-white border border-line",
-                m.kind === "intro" && "rounded-bl-md bg-white border border-line",
+                m.role === "tutor" && !m.kind && "rounded-bl-md bg-card border border-line",
+                m.kind === "intro" && "rounded-bl-md bg-card border border-line",
                 m.kind === "hint" && "rounded-bl-md border border-gold/40 bg-gold-soft",
                 m.kind === "solution" && "rounded-bl-md border border-accent/30 bg-accent-soft",
-                m.kind === "refusal" && "rounded-bl-md border border-line bg-white"
+                m.kind === "refusal" && "rounded-bl-md border border-line bg-card"
               )}
             >
               {m.kind === "refusal" && (
@@ -117,7 +117,7 @@ export default function TutorChat({
               <button
                 key={q}
                 onClick={() => send(q)}
-                className="cursor-pointer rounded-full border border-line bg-white px-3 py-1 text-[12.5px] text-ink-2 hover:border-ink-2"
+                className="cursor-pointer rounded-full border border-line bg-card px-3 py-1 text-[12.5px] text-ink-2 hover:border-ink-2"
               >
                 {q}
               </button>
@@ -128,7 +128,7 @@ export default function TutorChat({
           <button
             disabled={typing || state.hints >= maxHints}
             onClick={() => push(null, hintMessage(exercise, state, hintLevels))}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-gold-soft px-3 py-1 text-[12.5px] font-medium text-[#8a6118] disabled:cursor-default disabled:opacity-40"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-gold-soft px-3 py-1 text-[12.5px] font-medium text-gold disabled:cursor-default disabled:opacity-40"
           >
             <Lightbulb size={13} /> Indice {Math.min(state.hints + 1, maxHints)}/{maxHints}
           </button>
@@ -151,7 +151,7 @@ export default function TutorChat({
             e.preventDefault();
             send(input);
           }}
-          className="flex items-end gap-2 rounded-2xl border border-line-2 bg-white p-1.5 pl-4 focus-within:border-ink"
+          className="flex items-end gap-2 rounded-2xl border border-line-2 bg-card p-1.5 pl-4 focus-within:border-ink"
         >
           <textarea
             value={input}

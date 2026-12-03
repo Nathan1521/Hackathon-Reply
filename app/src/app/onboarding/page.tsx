@@ -94,7 +94,7 @@ function Choice<T extends string | number>({
           onClick={() => onChange(o.v)}
           className={cx(
             "cursor-pointer rounded-xl border p-3.5 text-left transition-all",
-            value === o.v ? "border-ink bg-white shadow-[0_0_0_1px_#1a1a17]" : "border-line bg-white/60 hover:border-line-2"
+            value === o.v ? "border-ink bg-card shadow-[0_0_0_1px_#f3f0e8]" : "border-line bg-card/60 hover:border-line-2"
           )}
         >
           <div className="flex items-center justify-between gap-2">
@@ -135,7 +135,7 @@ function CheckList({
           key={i}
           className={cx(
             "group flex items-start gap-3 rounded-xl border px-3.5 py-2.5 transition-colors",
-            it.enabled ? "border-line-2 bg-white" : "border-line bg-transparent text-muted"
+            it.enabled ? "border-line-2 bg-card" : "border-line bg-transparent text-muted"
           )}
         >
           <button
@@ -143,7 +143,7 @@ function CheckList({
             aria-label="Activer"
             className={cx(
               "mt-0.5 grid h-[18px] w-[18px] shrink-0 cursor-pointer place-items-center rounded-[5px] border",
-              it.enabled ? "border-accent bg-accent text-white" : "border-line-2 bg-white"
+              it.enabled ? "border-accent bg-accent text-paper" : "border-line-2 bg-card"
             )}
           >
             {it.enabled && <Check size={12} strokeWidth={3} />}
@@ -171,7 +171,7 @@ function CheckList({
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder={addPlaceholder}
-            className="h-10 flex-1 rounded-xl border border-dashed border-line-2 bg-transparent px-3.5 text-[14px] outline-none focus:border-ink focus:bg-white"
+            className="h-10 flex-1 rounded-xl border border-dashed border-line-2 bg-transparent px-3.5 text-[14px] outline-none focus:border-ink focus:bg-card"
           />
           <Button variant="outline" size="md" type="submit" disabled={!draft.trim()}>
             <Plus size={15} /> Ajouter
@@ -192,7 +192,7 @@ function Field({ label, children, hint }: { label: string; children: React.React
   );
 }
 
-const inputCls = "h-11 w-full rounded-xl border border-line-2 bg-white px-3.5 text-[15px] outline-none focus:border-ink";
+const inputCls = "h-11 w-full rounded-xl border border-line-2 bg-card px-3.5 text-[15px] outline-none focus:border-ink";
 
 /* ---------- page ---------- */
 
@@ -326,13 +326,13 @@ export default function Onboarding() {
                   onClick={() => go(i)}
                   className={cx(
                     "flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[14px] disabled:cursor-default",
-                    i === step ? "bg-card font-medium shadow-[0_0_0_1px_#e5e2d9]" : "text-muted"
+                    i === step ? "bg-card font-medium shadow-[0_0_0_1px_#2a3144]" : "text-muted"
                   )}
                 >
                   <span
                     className={cx(
                       "grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px]",
-                      i < step ? "bg-accent text-white" : i === step ? "bg-ink text-paper" : "border border-line-2"
+                      i < step ? "bg-accent text-paper" : i === step ? "bg-ink text-paper" : "border border-line-2"
                     )}
                   >
                     {i < step ? <Check size={13} /> : i + 1}
@@ -406,7 +406,7 @@ export default function Onboarding() {
                   }}
                   className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-line-2 bg-paper/60 px-6 py-12 text-center hover:border-accent hover:bg-accent-soft/30"
                 >
-                  <div className="grid h-12 w-12 place-items-center rounded-full bg-white text-accent shadow-sm">
+                  <div className="grid h-12 w-12 place-items-center rounded-full bg-card text-accent shadow-sm">
                     <Upload size={20} />
                   </div>
                   <div className="mt-4 font-medium">Glissez vos fichiers ici, ou cliquez pour parcourir</div>
@@ -447,7 +447,7 @@ export default function Onboarding() {
                             files[i] = { ...f, kind: e.target.value as typeof f.kind };
                             set("files", files);
                           }}
-                          className="rounded-lg border border-line bg-white px-2 py-1 text-[12.5px]"
+                          className="rounded-lg border border-line bg-card px-2 py-1 text-[12.5px]"
                         >
                           {Object.entries(KIND_LABEL).map(([k, v]) => (
                             <option key={k} value={k}>
@@ -505,12 +505,12 @@ export default function Onboarding() {
                     <p className="mt-1 text-[13px] text-muted">Décochez ce qui n&apos;est pas au programme. Cliquez sur un nom pour le corriger.</p>
                     <div className="mt-4 space-y-2">
                       {a.notions.map((n, i) => (
-                        <div key={n.id} className={cx("flex items-center gap-3 rounded-xl border px-3 py-2", n.enabled ? "border-line-2 bg-white" : "border-line opacity-60")}>
+                        <div key={n.id} className={cx("flex items-center gap-3 rounded-xl border px-3 py-2", n.enabled ? "border-line-2 bg-card" : "border-line opacity-60")}>
                           <button
                             onClick={() => set("notions", a.notions.map((x, j) => (j === i ? { ...x, enabled: !x.enabled } : x)))}
                             className={cx(
                               "grid h-[18px] w-[18px] shrink-0 cursor-pointer place-items-center rounded-[5px] border",
-                              n.enabled ? "border-accent bg-accent text-white" : "border-line-2"
+                              n.enabled ? "border-accent bg-accent text-paper" : "border-line-2"
                             )}
                             aria-label="Activer"
                           >
@@ -590,7 +590,7 @@ export default function Onboarding() {
                   <div className="mt-4 flex flex-wrap items-center gap-2 text-[13px]">
                     {hintLadder(a.hintLevels).map((h, i) => (
                       <span key={h} className="flex items-center gap-2">
-                        <span className="rounded-full bg-gold-soft px-3 py-1 text-[#8a6118]">
+                        <span className="rounded-full bg-gold-soft px-3 py-1 text-gold">
                           {i + 1}. {h}
                         </span>
                         {i < a.hintLevels - 1 && <ArrowRight size={13} className="text-faint" />}
@@ -638,7 +638,7 @@ export default function Onboarding() {
                     value={a.notations}
                     onChange={(e) => set("notations", e.target.value)}
                     rows={4}
-                    className="w-full rounded-xl border border-line-2 bg-white p-3.5 text-[14.5px] leading-relaxed outline-none focus:border-ink"
+                    className="w-full rounded-xl border border-line-2 bg-card p-3.5 text-[14.5px] leading-relaxed outline-none focus:border-ink"
                   />
                 </Question>
                 <Question title="Quel ton pour s'adresser aux élèves ?" why="Un détail qui compte : les élèves posent plus de questions à un tuteur qui leur ressemble.">
@@ -684,7 +684,7 @@ export default function Onboarding() {
                           onClick={() => set("gradedExercises", on ? a.gradedExercises.filter((x) => x !== r) : [...a.gradedExercises, r])}
                           className={cx(
                             "cursor-pointer rounded-full border px-3.5 py-1.5 text-[13px]",
-                            on ? "border-warn bg-warn-soft text-warn" : "border-line-2 bg-white text-ink-2 hover:border-ink-2"
+                            on ? "border-warn bg-warn-soft text-warn" : "border-line-2 bg-card text-ink-2 hover:border-ink-2"
                           )}
                         >
                           {on && <Lock size={12} className="mr-1 inline" />}
@@ -699,8 +699,8 @@ export default function Onboarding() {
                   why="Par défaut, vous voyez des tendances de classe et des extraits anonymisés. Pour que les élèves osent se tromper, ils doivent savoir qu'ils ne sont pas surveillés."
                 >
                   <div className="space-y-2.5">
-                    <div className="flex items-start gap-3 rounded-xl border border-line-2 bg-white p-3.5">
-                      <span className="mt-0.5 grid h-[18px] w-[18px] place-items-center rounded-[5px] bg-accent text-white">
+                    <div className="flex items-start gap-3 rounded-xl border border-line-2 bg-card p-3.5">
+                      <span className="mt-0.5 grid h-[18px] w-[18px] place-items-center rounded-[5px] bg-accent text-paper">
                         <Check size={12} strokeWidth={3} />
                       </span>
                       <div>
@@ -717,12 +717,12 @@ export default function Onboarding() {
                       <button
                         key={k}
                         onClick={() => set(k, !a[k])}
-                        className="flex w-full cursor-pointer items-start gap-3 rounded-xl border border-line-2 bg-white p-3.5 text-left"
+                        className="flex w-full cursor-pointer items-start gap-3 rounded-xl border border-line-2 bg-card p-3.5 text-left"
                       >
                         <span
                           className={cx(
                             "mt-0.5 grid h-[18px] w-[18px] shrink-0 place-items-center rounded-[5px] border",
-                            a[k] ? "border-accent bg-accent text-white" : "border-line-2"
+                            a[k] ? "border-accent bg-accent text-paper" : "border-line-2"
                           )}
                         >
                           {a[k] && <Check size={12} strokeWidth={3} />}
@@ -832,7 +832,7 @@ function SkillStep({ a, skill }: { a: OnboardingAnswers; skill: ReturnType<typeo
             <p className="mt-1 text-[13px] text-muted">Un skill de matière, c&apos;est ce qui transforme n&apos;importe quel modèle d&apos;IA en tuteur de votre cours.</p>
             <div className="mt-4 space-y-2">
               {skill.layers.map((l) => (
-                <div key={l.id} className="rounded-xl border border-line bg-white">
+                <div key={l.id} className="rounded-xl border border-line bg-card">
                   <button onClick={() => setOpen(open === l.id ? null : l.id)} className="flex w-full cursor-pointer items-center gap-3 p-3.5 text-left">
                     <span className="grid h-7 w-7 place-items-center rounded-lg bg-paper font-serif text-[14px]">{l.id}</span>
                     <span className="flex-1">
@@ -862,7 +862,7 @@ function SkillStep({ a, skill }: { a: OnboardingAnswers; skill: ReturnType<typeo
             <select
               value={ex.ref}
               onChange={(e) => setEx(EXERCISES.find((x) => x.ref === e.target.value)!)}
-              className="rounded-lg border border-line bg-white px-2 py-1 text-[12.5px]"
+              className="rounded-lg border border-line bg-card px-2 py-1 text-[12.5px]"
             >
               {EXERCISES.map((x) => (
                 <option key={x.ref} value={x.ref}>
@@ -885,7 +885,7 @@ function Published({ a, slug, saved }: { a: OnboardingAnswers; slug: string; sav
   const link = `${origin}/t/${slug}`;
   return (
     <div>
-      <div className="grid h-14 w-14 place-items-center rounded-2xl bg-accent text-white">
+      <div className="grid h-14 w-14 place-items-center rounded-2xl bg-accent text-paper">
         <Check size={28} />
       </div>
       <h1 className="mt-6 font-serif text-4xl leading-tight tracking-tight">Votre tuteur est en ligne.</h1>
