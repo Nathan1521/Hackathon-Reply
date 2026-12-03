@@ -53,6 +53,23 @@ export function publicAssessment({ question, options, reasonQuestion, reasons })
   return { question, options, reasonQuestion, reasons };
 }
 
+export function localDraft({ rules }) {
+  const [goal, method, , pitfall] = rules;
+  return {
+    overview: 'Brouillon à partir de tes consignes. Tu peux adapter le cas et ses réponses avant de publier.',
+    exercise: `${goal}\n\nChoisis un exemple du cours et explique comment tu appliquerais cette démarche : ${method}`,
+    assessment: {
+      question: 'Dans un nouveau cas du cours, quelle démarche suivrais-tu en premier ?',
+      options: [method.slice(0, 300), 'Reprendre les valeurs d’un exemple précédent sans vérifier le nouveau cas.', 'Donner un résultat sans expliquer les étapes.'],
+      correct: 0,
+      reasonQuestion: 'Que dois-tu vérifier avant de conclure ?',
+      reasons: ['Que le résultat ressemble à celui du cours.', `Que la démarche convient au nouveau cas et évite ce piège : ${pitfall}`.slice(0, 300), 'Que le résultat a été obtenu rapidement.'],
+      correctReason: 1,
+      hint: 'Reviens à la méthode du cours et vérifie si elle s’applique aux données du nouveau cas.',
+    },
+  };
+}
+
 export function draftsFor(course, sessions, fixtures) {
   const active = course.versions.at(-1);
   const approved = new Set(active.patches.map(patch => patch.topic));

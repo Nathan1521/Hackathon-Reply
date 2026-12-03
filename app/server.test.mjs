@@ -30,6 +30,19 @@ const custom = {
   assessment: sample.assessment,
 };
 
+test('home serves the two role choices and the campus art', async () => {
+  const app = await createApp();
+  const home = await app(new Request(`${origin}/`));
+  const html = await home.text();
+  assert.equal(home.status, 200);
+  const choices = html.match(/<section class="role-picker"[^>]+>([\s\S]*?)<\/section>/)[1];
+  assert.deepEqual([...choices.matchAll(/<strong>([^<]+)<\/strong>/g)].map(match => match[1]), ['Student', 'Teacher']);
+  const art = await app(new Request(`${origin}/campus-hero.webp`));
+  assert.equal(art.status, 200);
+  assert.equal(art.headers.get('content-type'), 'image/webp');
+  assert.equal(Buffer.from(await art.arrayBuffer()).toString('ascii', 8, 12), 'WEBP');
+});
+
 test('student route serves the application, with the original offline page kept', async () => {
   const app = await createApp();
   const result = await app(new Request(`${origin}/t/algo`));
@@ -37,6 +50,18 @@ test('student route serves the application, with the original offline page kept'
   assert.match(await result.text(), /Tuteur du cours/);
   const fallback = await app(new Request(`${origin}/apercu.html`));
   assert.equal(fallback.status, 200);
+});
+
+test('teacher can review and publish a locally prepared draft without an API key', async () => {
+  const app = await createApp();
+  const cookie = await teacher(app);
+  const designInput = { title: custom.title, docs: custom.docs, answers: custom.answers };
+  const draft = await call(app, '/api/teacher/design', designInput, cookie);
+  assert.equal(draft.status, 200);
+  assert.equal(draft.body.mode, 'local');
+  assert.match(draft.body.exercise, /créneaux compatibles/);
+  assert.equal(draft.body.assessment.options.length, 3);
+  assert.equal((await call(app, '/api/teacher/courses', { ...designInput, ...draft.body }, cookie)).status, 201);
 });
 
 test('teacher publication is protected and a student gets only public exercise data', async () => {

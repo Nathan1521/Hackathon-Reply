@@ -3,11 +3,12 @@ import { createServer } from 'node:http';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createModel, designerInstructions, detectTopic, draftsFor, interview, localHint, publicAssessment, questionTopic, sample, sessionFor, topics, tutorInstructions } from './learning.mjs';
+import { createModel, designerInstructions, detectTopic, draftsFor, interview, localDraft, localHint, publicAssessment, questionTopic, sample, sessionFor, topics, tutorInstructions } from './learning.mjs';
 
 const assets = new Map([
   ['/', ['index.html', 'text/html']], ['/prof', ['index.html', 'text/html']],
   ['/declic.css', ['declic.css', 'text/css']], ['/declic.js', ['declic.js', 'text/javascript']], ['/apercu.html', ['apercu.html', 'text/html']],
+  ['/campus-hero.webp', ['campus-hero.webp', 'image/webp']],
 ]);
 const digest = value => createHash('sha256').update(value).digest();
 const baseHeaders = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' };
@@ -123,7 +124,8 @@ export async function createApp({ stateFile = null, password = 'declic-demo', mo
         const asset = assets.get(staticPath);
         if (asset) {
           const [name, type] = asset;
-          return new Response(await readFile(new URL(`public/${name}`, import.meta.url)), { headers: { ...baseHeaders, 'content-type': `${type}; charset=utf-8` } });
+          const contentType = type.startsWith('text/') ? `${type}; charset=utf-8` : type;
+          return new Response(await readFile(new URL(`public/${name}`, import.meta.url)), { headers: { ...baseHeaders, 'content-type': contentType } });
         }
         if (path === '/api/teacher/status') return json({ loggedIn: isTeacher(request), model: Boolean(model), interview });
         const current = await state.read();
@@ -168,15 +170,16 @@ export async function createApp({ stateFile = null, password = 'declic-demo', mo
 
       if (path === '/api/teacher/design' || path === '/api/teacher/courses') {
         const teacher = parseTeacherInput(input);
-        if (!teacher) return fail(400, 'Indique un titre, au moins un document et les cinq réponses de l’entretien.');
+        if (!teacher) return fail(400, 'Indique un titre, ajoute un document et complète les réglages pédagogiques.');
         if (path === '/api/teacher/design') {
-          if (!model) return fail(503, 'Le modèle est indisponible. Tu peux renseigner le cas de validation manuellement.');
-          try {
-            const draft = parseDraft(await model(designerInstructions, teacher));
-            return draft ? json(draft) : fail(502, 'Le brouillon est incomplet. Relance la génération ou saisis le cas.');
-          } catch {
-            return fail(502, 'Le modèle ne répond pas. Tu peux saisir le cas manuellement.');
+          if (model) {
+            try {
+              const draft = parseDraft(await model(designerInstructions, teacher));
+              if (draft) return json({ ...draft, mode: 'model' });
+            } catch { /* The teacher can review a local starting point. */ }
           }
+          const draft = parseDraft(localDraft(teacher));
+          return draft ? json({ ...draft, mode: 'local' }) : fail(400, 'La démarche doit différer des réponses proposées dans le brouillon.');
         }
         const draft = parseDraft(input);
         if (!draft) return fail(400, 'Complète l’exercice, le cas de validation, les six choix et l’indice.');

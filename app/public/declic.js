@@ -9,8 +9,8 @@ const make = (tag, content, className) => {
 let modeInfo;
 let session;
 let material;
-let questionIndex = 0;
 let overview = '';
+const isHome = location.pathname === '/';
 const isProf = location.pathname === '/prof';
 const courseId = /^\/t\/([\w-]+)$/.exec(location.pathname)?.[1] ?? 'algo';
 const sessionKey = `declic:${courseId}`;
@@ -95,7 +95,6 @@ async function startSession() {
 }
 
 async function startStudent() {
-  $('student-nav').setAttribute('aria-current', 'page');
   $('student').hidden = false;
   const previous = sessionStorage.getItem(sessionKey);
   if (previous) {
@@ -179,15 +178,6 @@ async function dashboard() {
   $('login').hidden = true;
 }
 
-function drawInterview() {
-  $('interview-step').textContent = `Question ${questionIndex + 1} / ${modeInfo.interview.length}`;
-  $('interview-question').textContent = modeInfo.interview[questionIndex][1];
-  $('teacher-answer').value = material.answers[questionIndex] ?? '';
-  $('previous-question').disabled = questionIndex === 0;
-  $('next-question').textContent = questionIndex === modeInfo.interview.length - 1 ? 'Préparer le skill' : 'Continuer';
-  $('teacher-answer').focus();
-}
-
 function choices(group, singular) {
   const node = $(`draft-${group}`);
   for (const index of [0, 1, 2]) {
@@ -221,20 +211,26 @@ function fillDraft(draft) {
   $('design-status').textContent = overview;
 }
 
+function showTeacherStep(id, label) {
+  for (const step of ['materials', 'interview', 'draft']) $(step).hidden = step !== id;
+  $('wizard-step').textContent = label;
+}
+
 async function prepareDraft() {
-  $('interview').hidden = true;
-  $('draft').hidden = false;
-  $('design-status').textContent = modeInfo.model ? 'Vérifie le cas et les réponses avant publication.' : 'Le modèle est désactivé. Ajoute l’exercice et son nouveau cas à partir de tes documents.';
-  $('draft-model').hidden = !modeInfo.model;
-  if (modeInfo.model) {
-    $('design-status').textContent = 'Création du brouillon à partir des documents…';
-    try { fillDraft(await api('/api/teacher/design', material)); }
-    catch (error) { $('design-status').textContent = error.message; }
+  $('wizard-step').textContent = '2 / 3 · Préparation du tuteur…';
+  try {
+    const draft = await api('/api/teacher/design', material);
+    fillDraft(draft);
+    $('draft-review').open = false;
+    showTeacherStep('draft', '3 / 3 · Publication');
+    $('draft-exercise').focus();
+  } catch (error) {
+    $('wizard-step').textContent = '2 / 3 · Pédagogie';
+    throw error;
   }
 }
 
 async function startTeacher() {
-  $('teacher-nav').setAttribute('aria-current', 'page');
   $('teacher').hidden = false;
   $('login').hidden = modeInfo.loggedIn;
   if (modeInfo.loggedIn) await dashboard();
@@ -256,29 +252,30 @@ async function startTeacher() {
     const pasted = $('pasted').value.trim();
     if (pasted) docs.push({ name: 'Texte collé', content: pasted });
     if (!docs.some(doc => doc.content)) throw new Error('Ajoute un document ou colle le contenu du cours.');
-    material = { title: $('course-name').value.trim(), docs, answers: [] };
-    questionIndex = 0;
-    $('interview').hidden = false;
-    $('materials').hidden = true;
-    drawInterview();
+    material = { title: $('course-name').value.trim(), docs };
+    showTeacherStep('interview', '2 / 3 · Pédagogie');
+    $('teacher-goal').focus();
   });
   form('interview', async () => {
-    const answer = $('teacher-answer').value.trim();
-    if (!answer) throw new Error('Renseigne ta réponse pour continuer.');
-    material.answers[questionIndex] = answer;
-    if (questionIndex === modeInfo.interview.length - 1) await prepareDraft();
-    else {
-      questionIndex += 1;
-      drawInterview();
-    }
+    const [goal, method, pitfall] = ['teacher-goal', 'teacher-method', 'teacher-pitfall'].map(id => $(id).value.trim());
+    if (!goal || !method || !pitfall) throw new Error('Complète les trois réponses pour continuer.');
+    material.answers = [goal, method, 'Reprendre les termes et les notations des documents du prof.', pitfall, 'Donner un indice à la fois et laisser l’élève proposer une démarche.'];
+    await prepareDraft();
   });
-  $('previous-question').addEventListener('click', () => {
-    if (questionIndex === 0) return;
-    material.answers[questionIndex] = $('teacher-answer').value.trim();
-    questionIndex -= 1;
-    drawInterview();
-  });
-  $('draft-model').addEventListener('click', work($('draft-model'), async () => { fillDraft(await api('/api/teacher/design', material)); }));
+  $('edit-materials').addEventListener('click', () => showTeacherStep('materials', '1 / 3 · Documents'));
+  $('edit-method').addEventListener('click', () => showTeacherStep('interview', '2 / 3 · Pédagogie'));
+  $('draft').addEventListener('invalid', event => {
+    if ($('draft-review').contains(event.target)) $('draft-review').open = true;
+  }, true);
+  function showStudentLink(id) {
+    const box = $('student-share');
+    const link = make('a', 'Ouvrir le lien Student');
+    link.href = `/t/${encodeURIComponent(id)}`;
+    box.replaceChildren(make('strong', 'Tuteur publié. '), link);
+    box.hidden = false;
+    $('teacher-courses').open = true;
+    link.focus();
+  }
   form('draft', async () => {
     const values = group => [0, 1, 2].map(i => $(`draft-${group}-${i}`).value);
     const course = await api('/api/teacher/courses', {
@@ -287,17 +284,22 @@ async function startTeacher() {
         reasonQuestion: $('draft-reason-question').value, reasons: values('reasons'), correctReason: Number($('draft-reasons-correct').value), hint: $('draft-hint').value },
     });
     for (const id of ['materials', 'interview', 'draft']) $(id).reset();
-    $('materials').hidden = false;
-    $('draft').hidden = true;
-    $('create-course').open = false;
+    showTeacherStep('materials', '1 / 3 · Documents');
     overview = '';
     await dashboard();
-    status(`Le skill v${course.version} est publié. Son lien élève est disponible dans la liste des cours.`);
+    showStudentLink(course.id);
   });
 }
 
-try {
-  modeInfo = await api('/api/teacher/status');
-  if (isProf) await startTeacher();
-  else await startStudent();
-} catch (error) { status(error.message, true); }
+document.body.dataset.view = isHome ? 'home' : isProf ? 'teacher' : 'student';
+if (!isHome) {
+  $('home-link').hidden = false;
+  $('home-brand').hidden = true;
+  $('role-picker').hidden = true;
+  $('campus-hero').hidden = true;
+  try {
+    modeInfo = await api('/api/teacher/status');
+    if (isProf) await startTeacher();
+    else await startStudent();
+  } catch (error) { status(error.message, true); }
+}
