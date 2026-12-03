@@ -2,53 +2,23 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
-import Link from "next/link";
-import {
-  LayoutDashboard,
-  FileSearch,
-  Users,
-  ClipboardList,
-  GitPullRequestArrow,
-  Settings2,
-  AlertTriangle,
-  RefreshCw,
-  Lock,
-  Eye,
-  X,
-  Check,
-  Printer,
-  Download,
-  Copy,
-  ExternalLink,
-  ArrowRight,
-  Sparkles,
-  Loader2,
-  RotateCcw,
-  Plug,
-  FlaskConical,
-} from "lucide-react";
-import { supabase, type Course, type Session, type DifficultyCard, type Patch, type TutorVersion, type Message } from "@/lib/supabase";
-import { computeStats, versionCompare, pct } from "@/lib/stats";
-import { ERROR_TYPES, RESOLUTIONS, typeLabel, typeColor, resolutionLabel } from "@/lib/course-content";
+import { AnimatePresence, motion } from "motion/react";
+import { ArrowRight, Check, ChevronDown, Copy, Download, Loader2, Plug, RefreshCw, RotateCcw, Sparkles, Users, FileWarning, BookOpen, LayoutGrid } from "lucide-react";
+import { supabase, type Course, type Session, type DifficultyCard, type Patch, type TutorVersion } from "@/lib/supabase";
+import { computeStats, pct } from "@/lib/stats";
+import { ERROR_TYPES, typeLabel, typeColor, resolutionLabel } from "@/lib/course-content";
 import { generateDemoData, DEMO_COURSE_ID, DEMO_PATCH } from "@/lib/seed-data";
-import { Logo, Button, ButtonLink, Card, Badge, RichText, cx } from "@/components/ui";
+import { MCP_URL } from "@/lib/skill-file";
+import { Logo, Button, ButtonLink, Card, Badge, cx } from "@/components/ui";
 
-type Data = {
-  course: Course;
-  sessions: Session[];
-  cards: DifficultyCard[];
-  patches: Patch[];
-  versions: TutorVersion[];
-  offline?: boolean;
-};
+type Data = { course: Course; sessions: Session[]; cards: DifficultyCard[]; patches: Patch[]; versions: TutorVersion[]; offline?: boolean };
+type Stats = ReturnType<typeof computeStats>;
 
 const TABS = [
-  { id: "overview", t: "Vue d'ensemble", icon: LayoutDashboard },
-  { id: "cards", t: "Fiches erreurs", icon: FileSearch },
+  { id: "overview", t: "Vue d'ensemble", icon: LayoutGrid },
+  { id: "errors", t: "Erreurs remontées", icon: FileWarning },
   { id: "students", t: "Élèves", icon: Users },
-  { id: "report", t: "Rapport", icon: ClipboardList },
-  { id: "patches", t: "Correctifs", icon: GitPullRequestArrow },
-  { id: "skill", t: "Skill et partage", icon: Settings2 },
+  { id: "skill", t: "Skill", icon: BookOpen },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
@@ -63,14 +33,14 @@ function offlineDemo(): Data {
       level: "Licence 2",
       institution: "Université Paris-Saclay",
       teacher_name: "Mme Martin",
-      exam_date: new Date(Date.now() + 18 * 86400000).toISOString().slice(0, 10),
+      exam_date: null,
       settings: null,
       created_at: new Date().toISOString(),
     },
     sessions: sessions as Session[],
     cards: cards as unknown as DifficultyCard[],
     patches: [{ id: "p1", course_id: DEMO_COURSE_ID, from_version: 1, to_version: null, status: "propose", created_at: new Date().toISOString(), ...DEMO_PATCH }],
-    versions: [{ id: "v1", course_id: DEMO_COURSE_ID, version: 1, system_prompt: "(hors ligne)", changelog: "Création du skill", created_at: new Date().toISOString() }],
+    versions: [{ id: "v1", course_id: DEMO_COURSE_ID, version: 1, system_prompt: "", changelog: "Création du skill", created_at: new Date().toISOString() }],
   };
 }
 
@@ -96,16 +66,16 @@ export default function Dashboard() {
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
-    const d = await load(slug);
-    setData(d);
+    setData(await load(slug));
     setRefreshing(false);
   }, [slug]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     refresh();
     const t = setInterval(() => {
       if (document.visibilityState === "visible") load(slug).then((d) => d && setData(d));
-    }, 8000);
+    }, 5000);
     return () => clearInterval(t);
   }, [slug, refresh]);
 
@@ -122,7 +92,6 @@ export default function Dashboard() {
       <div className="grid min-h-screen place-items-center px-5 text-center">
         <div>
           <div className="font-serif text-3xl">Cours introuvable</div>
-          <p className="mt-2 text-muted">Ce lien ne correspond à aucun tuteur publié.</p>
           <ButtonLink href="/prof/demo" className="mt-6">
             Voir le tableau de bord démo
           </ButtonLink>
@@ -130,14 +99,13 @@ export default function Dashboard() {
       </div>
     );
 
-  const currentVersion = data.versions[0]?.version ?? 1;
-  const daysToExam = data.course.exam_date ? Math.ceil((new Date(data.course.exam_date).getTime() - Date.now()) / 86400000) : null;
-  const pendingPatches = data.patches.filter((p) => p.status === "propose").length;
+  const pending = data.patches.filter((p) => p.status === "propose").length;
+  const empty = !stats || stats.real.length === 0;
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="no-print sticky top-0 z-30 border-b border-line bg-paper/90 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5">
+      <header className="sticky top-0 z-30 border-b border-line bg-paper/90 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
           <div className="flex items-center gap-5">
             <Logo />
             <span className="hidden h-6 w-px bg-line-2 md:block" />
@@ -149,307 +117,232 @@ export default function Dashboard() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Badge tone="accent">Skill v{currentVersion}</Badge>
-            {daysToExam !== null && daysToExam > 0 && <Badge tone="gold">Examen dans {daysToExam} j</Badge>}
-            <button onClick={refresh} className="grid h-8 w-8 cursor-pointer place-items-center rounded-full text-muted hover:bg-white/5" aria-label="Actualiser">
+            <button onClick={refresh} className="grid h-9 w-9 cursor-pointer place-items-center rounded-full text-muted hover:bg-white/5" aria-label="Actualiser">
               <RefreshCw size={15} className={cx(refreshing && "animate-spin")} />
             </button>
+            <Button variant="warm" size="sm" className="h-9 px-4 font-semibold" onClick={() => setTab("skill")}>
+              Partager aux élèves
+            </Button>
           </div>
         </div>
-        <div className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-5">
+        <nav className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-5">
           {TABS.map((t) => (
             <button
               key={t.id}
               onClick={() => setTab(t.id)}
               className={cx(
-                "flex shrink-0 cursor-pointer items-center gap-2 border-b-2 px-3 py-3 text-[13.5px]",
-                tab === t.id ? "border-ink font-medium text-ink" : "border-transparent text-muted hover:text-ink"
+                "relative flex shrink-0 cursor-pointer items-center gap-2 px-3 py-3 text-[14px] transition-colors",
+                tab === t.id ? "text-ink" : "text-muted hover:text-ink"
               )}
             >
               <t.icon size={15} /> {t.t}
-              {t.id === "patches" && pendingPatches > 0 && <span className="grid h-4.5 min-w-4.5 place-items-center rounded-full bg-warn px-1 text-[10.5px] text-paper">{pendingPatches}</span>}
+              {t.id === "skill" && pending > 0 && <span className="h-2 w-2 rounded-full bg-gold" />}
+              {tab === t.id && <motion.span layoutId="tab" className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-accent" />}
             </button>
           ))}
-        </div>
+        </nav>
       </header>
 
-      {data.offline && (
-        <div className="bg-gold-soft px-5 py-2 text-center text-[12.5px] text-gold">Mode hors ligne : données de démo locales.</div>
-      )}
-
-      <main key={tab} className="rise mx-auto w-full max-w-7xl flex-1 px-5 py-8">
-        {stats && stats.real.length === 0 && tab !== "skill" && tab !== "patches" ? (
-          <EmptyState slug={data.course.slug} />
-        ) : (
-          <>
-            {tab === "overview" && stats && <Overview stats={stats} go={setTab} />}
-            {tab === "cards" && stats && <Cards cards={stats.realCards} />}
-            {tab === "students" && stats && <Students sessions={stats.real} cards={stats.realCards} />}
-            {tab === "report" && stats && <Report data={data} stats={stats} daysToExam={daysToExam} />}
-          </>
-        )}
-        {tab === "patches" && <Patches data={data} onChange={refresh} />}
-        {tab === "skill" && <SkillTab data={data} />}
+      <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-10">
+        <AnimatePresence mode="wait">
+          <motion.div key={tab} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.25 }}>
+            {tab === "skill" ? (
+              <SkillTab data={data} stats={stats} onChange={refresh} />
+            ) : empty ? (
+              <EmptyState go={() => setTab("skill")} />
+            ) : (
+              <>
+                {tab === "overview" && stats && <Overview stats={stats} pending={pending} go={setTab} />}
+                {tab === "errors" && stats && <Errors cards={stats.realCards} sessions={stats.real} />}
+                {tab === "students" && stats && <Students sessions={stats.real} cards={stats.realCards} />}
+              </>
+            )}
+          </motion.div>
+        </AnimatePresence>
       </main>
     </div>
   );
 }
 
-function EmptyState({ slug }: { slug: string }) {
+function EmptyState({ go }: { go: () => void }) {
   return (
-    <Card className="mx-auto max-w-2xl p-10 text-center">
-      <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-accent-soft text-accent">
-        <Sparkles size={22} />
-      </div>
-      <div className="mt-5 font-serif text-3xl">En attente des premières séances</div>
-      <p className="mt-3 text-[14.5px] leading-relaxed text-ink-2">
-        Partagez le lien élève. Chaque séance terminée apparaît ici sous forme de fiches erreurs, et la page se met à jour toute seule.
-      </p>
-      <div className="mt-7 flex flex-wrap justify-center gap-3">
-        <ButtonLink href={`/t/${slug}`} variant="outline">
-          <ExternalLink size={15} /> Faire une séance test
-        </ButtonLink>
-        <ButtonLink href="/prof/demo">
-          Voir un tableau de bord rempli <ArrowRight size={15} />
-        </ButtonLink>
-      </div>
-    </Card>
+    <div className="mx-auto max-w-xl py-16 text-center">
+      <div className="font-serif text-3xl">Aucune remontée pour l&apos;instant</div>
+      <p className="mt-3 text-[15px] leading-relaxed text-muted">Partagez le skill à vos élèves. Leurs difficultés apparaîtront ici, en direct.</p>
+      <Button variant="warm" size="lg" className="mt-8" onClick={go}>
+        Partager le skill <ArrowRight size={16} />
+      </Button>
+    </div>
   );
 }
 
-/* -------------------------------- Vue d'ensemble -------------------------------- */
+/* ------------------------------ Vue d'ensemble ------------------------------ */
 
-type Stats = ReturnType<typeof computeStats>;
-
-function Kpi({ label, value, sub }: { label: string; value: string; sub?: string }) {
-  return (
-    <Card className="p-5">
-      <div className="text-[12.5px] text-muted">{label}</div>
-      <div className="mt-2 font-serif text-[34px] leading-none tracking-tight">{value}</div>
-      {sub && <div className="mt-2 text-[12px] text-muted">{sub}</div>}
-    </Card>
-  );
-}
-
-function Overview({ stats, go }: { stats: Stats; go: (t: TabId) => void }) {
-  const maxNotion = Math.max(...stats.notions.map((n) => n.total), 1);
-  const maxDay = Math.max(...stats.days.map((d) => d.n), 1);
+function Overview({ stats, pending, go }: { stats: Stats; pending: number; go: (t: TabId) => void }) {
+  const max = Math.max(...stats.notions.map((n) => n.total), 1);
   return (
     <div className="space-y-6">
       {stats.alert && (
-        <div className="flex flex-col gap-4 rounded-2xl border border-warn/30 bg-warn-soft/60 p-5 md:flex-row md:items-center">
-          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-warn text-paper">
-            <AlertTriangle size={19} />
-          </div>
+        <div className="flex flex-col gap-4 rounded-2xl border border-gold/25 bg-gold-soft p-6 md:flex-row md:items-center">
           <div className="flex-1">
-            <div className="text-[12px] font-medium uppercase tracking-wide text-warn">Point d&apos;attention</div>
-            <div className="mt-0.5 text-[15.5px] leading-snug">
-              <b>{stats.alert.ex.conceptRate} %</b> des séances sur <b>{stats.alert.ex.ref}</b> contiennent la même erreur conceptuelle :{" "}
-              {stats.alert.top.desc.charAt(0).toLowerCase() + stats.alert.top.desc.slice(1)}.
+            <div className="text-[13px] font-medium text-gold">À regarder cette semaine</div>
+            <div className="mt-1 text-[17px] leading-snug">
+              <b>{stats.alert.ex.conceptRate} %</b> des élèves bloquent sur <b>{stats.alert.ex.ref}</b> avec la même erreur : {stats.alert.top.desc.charAt(0).toLowerCase() + stats.alert.top.desc.slice(1)}.
             </div>
           </div>
-          <Button variant="primary" onClick={() => go("patches")}>
-            Voir le correctif proposé <ArrowRight size={15} />
-          </Button>
+          {pending > 0 && (
+            <Button variant="primary" onClick={() => go("skill")}>
+              Voir l&apos;amélioration proposée <ArrowRight size={15} />
+            </Button>
+          )}
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Kpi label="Séances" value={String(stats.real.length)} sub="sur les 3 dernières semaines" />
-        <Kpi label="Élèves actifs" value={String(stats.students)} sub="identifiants pseudonymisés" />
-        <Kpi label="Résolues sans la solution" value={`${stats.solvedRate} %`} sub="l'élève a trouvé, avec ou sans indice" />
-        <Kpi label="Indices par séance" value={stats.avgHints.toFixed(1).replace(".", ",")} sub="moyenne, sur 3 maximum" />
+      <div className="grid gap-4 sm:grid-cols-3">
+        {[
+          [String(stats.students), "élèves actifs"],
+          [String(stats.realCards.length), "difficultés remontées"],
+          [`${stats.solvedRate} %`, "exercices trouvés sans le corrigé"],
+        ].map(([v, l]) => (
+          <Card key={l} className="p-6">
+            <div className="font-serif text-[40px] leading-none">{v}</div>
+            <div className="mt-2 text-[14px] text-muted">{l}</div>
+          </Card>
+        ))}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
         <Card className="p-6">
-          <div className="flex items-center justify-between">
-            <div className="font-serif text-xl">Difficultés par notion</div>
-            <div className="flex flex-wrap gap-3">
-              {ERROR_TYPES.map((t) => (
-                <span key={t.id} className="flex items-center gap-1.5 text-[11.5px] text-muted">
-                  <span className="h-2.5 w-2.5 rounded-sm" style={{ background: t.color }} />
-                  {t.short}
-                </span>
-              ))}
-            </div>
+          <div className="font-serif text-xl">Où ils bloquent</div>
+          <div className="mt-2 flex flex-wrap gap-4">
+            {ERROR_TYPES.map((t) => (
+              <span key={t.id} className="flex items-center gap-1.5 text-[12.5px] text-muted">
+                <span className="h-2.5 w-2.5 rounded-full" style={{ background: t.color }} />
+                {t.short}
+              </span>
+            ))}
           </div>
-          <div className="mt-6 space-y-4">
-            {stats.notions.map((n) => (
+          <div className="mt-6 space-y-5">
+            {stats.notions.map((n, i) => (
               <div key={n.notion}>
-                <div className="mb-1.5 flex justify-between text-[13.5px]">
+                <div className="mb-2 flex justify-between text-[14px]">
                   <span>{n.notion}</span>
-                  <span className="text-muted">{n.total} fiches</span>
+                  <span className="text-muted">{n.total}</span>
                 </div>
-                <div className="flex h-3 overflow-hidden rounded-full bg-white/[0.06]" style={{ width: `${(n.total / maxNotion) * 100}%` }}>
-                  {ERROR_TYPES.map((t) =>
-                    n.types[t.id] ? <div key={t.id} title={`${t.label} : ${n.types[t.id]}`} style={{ width: `${(n.types[t.id] / n.total) * 100}%`, background: t.color }} /> : null
-                  )}
-                </div>
+                <motion.div
+                  className="flex h-2.5 overflow-hidden rounded-full"
+                  initial={{ width: 0 }}
+                  animate={{ width: `${(n.total / max) * 100}%` }}
+                  transition={{ duration: 0.8, delay: i * 0.06, ease: [0.2, 0.8, 0.2, 1] }}
+                >
+                  {ERROR_TYPES.map((t) => (n.types[t.id] ? <div key={t.id} title={`${t.label} : ${n.types[t.id]}`} style={{ width: `${(n.types[t.id] / n.total) * 100}%`, background: t.color }} /> : null))}
+                </motion.div>
               </div>
             ))}
           </div>
         </Card>
 
         <Card className="p-6">
-          <div className="font-serif text-xl">À reprendre en amphi</div>
-          <p className="mt-1 text-[13px] text-muted">Les trois difficultés les plus fréquentes cette période.</p>
-          <ol className="mt-5 space-y-4">
+          <div className="font-serif text-xl">À reprendre en cours</div>
+          <ol className="mt-5 space-y-5">
             {stats.top.slice(0, 3).map((t, i) => (
-              <li key={t.desc} className="flex gap-3">
+              <li key={t.desc} className="flex gap-4">
                 <span className="font-serif text-2xl leading-none text-faint">{i + 1}</span>
                 <div>
-                  <div className="text-[14px] leading-snug">{t.desc}</div>
-                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                    <Badge>{t.ex}</Badge>
-                    <span className="text-[12px]" style={{ color: typeColor(t.type) }}>
-                      {typeLabel(t.type)}
-                    </span>
-                    <span className="text-[12px] text-muted">· {t.n} séances</span>
+                  <div className="text-[15px] leading-snug">{t.desc}</div>
+                  <div className="mt-1.5 text-[13px] text-muted">
+                    {t.ex} · {t.n} élèves
                   </div>
                 </div>
               </li>
             ))}
           </ol>
-          <button onClick={() => go("report")} className="mt-6 cursor-pointer text-[13px] font-medium text-accent hover:underline">
-            Lire le rapport complet →
+          <button onClick={() => go("errors")} className="mt-6 cursor-pointer text-[14px] font-medium text-accent hover:underline">
+            Voir toutes les erreurs →
           </button>
         </Card>
       </div>
-
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <Card className="overflow-hidden">
-          <div className="p-6 pb-3 font-serif text-xl">Exercices</div>
-          <table className="w-full text-[13.5px]">
-            <thead>
-              <tr className="border-y border-line bg-paper/60 text-left text-[12px] text-muted">
-                <th className="px-6 py-2.5 font-medium">Exercice</th>
-                <th className="px-3 py-2.5 text-right font-medium">Séances</th>
-                <th className="px-3 py-2.5 font-medium">Avec une difficulté</th>
-                <th className="px-6 py-2.5 text-right font-medium">Non trouvé seul</th>
-              </tr>
-            </thead>
-            <tbody>
-              {stats.exercises.map((e) => (
-                <tr key={e.ref} className="border-b border-line last:border-0">
-                  <td className="px-6 py-3">
-                    <div className="font-medium">{e.ref}</div>
-                    <div className="text-[12px] text-muted">{e.notion}</div>
-                  </td>
-                  <td className="px-3 py-3 text-right tabular-nums">{e.n}</td>
-                  <td className="px-3 py-3">
-                    <div className="flex items-center gap-2">
-                      <div className="h-1.5 w-24 rounded-full bg-white/[0.07]">
-                        <div className="h-1.5 rounded-full bg-warn" style={{ width: `${e.errRate}%` }} />
-                      </div>
-                      <span className="tabular-nums text-muted">{e.errRate} %</span>
-                    </div>
-                  </td>
-                  <td className="px-6 py-3 text-right tabular-nums">{e.failRate} %</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Card>
-        <Card className="p-6">
-          <div className="font-serif text-xl">Activité</div>
-          <p className="mt-1 text-[13px] text-muted">Séances par jour, 3 dernières semaines</p>
-          <div className="mt-6 flex h-36 items-end gap-1">
-            {stats.days.map((d) => (
-              <div key={d.d} className="group relative flex-1">
-                <div className="rounded-t bg-accent/80 transition-colors group-hover:bg-accent" style={{ height: `${Math.max((d.n / maxDay) * 136, d.n ? 4 : 1)}px` }} />
-                <div className="pointer-events-none absolute -top-7 left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded bg-ink px-1.5 py-0.5 text-[11px] text-paper group-hover:block">
-                  {d.n} · {new Date(d.d).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className="mt-2 flex justify-between text-[11px] text-faint">
-            <span>il y a 3 semaines</span>
-            <span>aujourd&apos;hui</span>
-          </div>
-        </Card>
-      </div>
     </div>
   );
 }
 
-/* -------------------------------- Fiches erreurs -------------------------------- */
+/* ------------------------------ Erreurs remontées ------------------------------ */
 
-function Cards({ cards }: { cards: DifficultyCard[] }) {
-  const [notion, setNotion] = useState("");
+function Errors({ cards, sessions }: { cards: DifficultyCard[]; sessions: Session[] }) {
   const [type, setType] = useState("");
-  const [res, setRes] = useState("");
-  const notions = [...new Set(cards.map((c) => c.notion))];
-  const list = cards.filter((c) => (!notion || c.notion === notion) && (!type || c.type === type) && (!res || c.resolution === res));
-  const sel = "h-9 rounded-full border border-line-2 bg-card px-3.5 text-[13px] outline-none";
+  const [open, setOpen] = useState<string | null>(null);
+  const [now] = useState(() => Date.now());
+  const source = useMemo(() => new Map(sessions.map((s) => [s.id, s])), [sessions]);
+  const list = cards.filter((c) => !type || c.type === type);
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="font-serif text-2xl">Fiches erreurs</div>
-          <p className="mt-1 text-[13.5px] text-muted">
-            Chaque difficulté repérée par l&apos;analyste dans une séance. Extraits anonymisés, jamais de nom.
-          </p>
+          <div className="font-serif text-3xl">Erreurs remontées</div>
+          <p className="mt-1 text-[14px] text-muted">Une fiche par difficulté, anonyme. Les plus récentes en haut.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <select className={sel} value={notion} onChange={(e) => setNotion(e.target.value)}>
-            <option value="">Toutes les notions</option>
-            {notions.map((n) => (
-              <option key={n}>{n}</option>
-            ))}
-          </select>
-          <select className={sel} value={type} onChange={(e) => setType(e.target.value)}>
-            <option value="">Tous les types</option>
-            {ERROR_TYPES.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.label}
-              </option>
-            ))}
-          </select>
-          <select className={sel} value={res} onChange={(e) => setRes(e.target.value)}>
-            <option value="">Toutes les issues</option>
-            {RESOLUTIONS.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.label}
-              </option>
-            ))}
-          </select>
+          {[{ id: "", short: "Toutes", color: "" }, ...ERROR_TYPES].map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setType(t.id)}
+              className={cx(
+                "flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[13px] transition-colors",
+                type === t.id ? "border-ink text-ink" : "border-line-2 text-muted hover:text-ink"
+              )}
+            >
+              {t.color && <span className="h-2 w-2 rounded-full" style={{ background: t.color }} />}
+              {t.short}
+            </button>
+          ))}
         </div>
       </div>
-      <div className="mt-2 text-[12.5px] text-muted">{list.length} fiches</div>
-      <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {list.slice(0, 60).map((c) => (
-          <Card key={c.id} className="flex flex-col p-5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-[12px] font-medium" style={{ color: typeColor(c.type) }}>
-                <span className="h-2 w-2 rounded-full" style={{ background: typeColor(c.type) }} />
-                {typeLabel(c.type)}
-              </span>
-              <span className="text-[11.5px] text-faint">{new Date(c.created_at).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}</span>
-            </div>
-            <div className="mt-3 text-[14.5px] font-medium leading-snug">{c.description}</div>
-            <div className="mt-3 space-y-1 rounded-xl bg-paper p-3 font-mono text-[12px] leading-relaxed text-ink-2">
-              {(c.excerpt ?? []).map((l, i) => (
-                <div key={i}>{l}</div>
-              ))}
-            </div>
-            <div className="mt-4 flex flex-wrap items-center gap-1.5 pt-1">
-              <Badge>{c.notion}</Badge>
-              <Badge>{c.exercise_ref}</Badge>
-              <Badge tone={c.resolution === "non_resolu" || c.resolution === "solution_complete" ? "warn" : "accent"}>{resolutionLabel(c.resolution ?? "")}</Badge>
-            </div>
-          </Card>
-        ))}
+
+      <div className="mt-6 overflow-hidden rounded-2xl border border-line">
+        <AnimatePresence initial={false}>
+          {list.slice(0, 80).map((c) => {
+            const s = source.get(c.session_id);
+            const live = s?.source === "claude";
+            const fresh = now - new Date(c.created_at).getTime() < 3600_000;
+            return (
+              <motion.div key={c.id} layout initial={{ opacity: 0, backgroundColor: "rgba(184,176,232,0.15)" }} animate={{ opacity: 1, backgroundColor: "rgba(0,0,0,0)" }} transition={{ duration: 1.2 }} className="border-b border-line last:border-0">
+                <button onClick={() => setOpen(open === c.id ? null : c.id)} className="flex w-full cursor-pointer items-start gap-4 px-5 py-4 text-left hover:bg-white/[0.02]">
+                  <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: typeColor(c.type) }} />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[15px] leading-snug">{c.description}</div>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2 text-[13px] text-muted">
+                      <span>{c.notion}</span>
+                      {c.exercise_ref && <span>· {c.exercise_ref}</span>}
+                      <span>· {typeLabel(c.type)}</span>
+                      {live && <Badge tone="accent" className="ml-1">via Claude</Badge>}
+                      {fresh && live && <Badge tone="gold">nouveau</Badge>}
+                    </div>
+                  </div>
+                  <span className="shrink-0 text-[12.5px] text-faint">{new Date(c.created_at).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}</span>
+                  <ChevronDown size={16} className={cx("mt-1 shrink-0 text-faint transition-transform", open === c.id && "rotate-180")} />
+                </button>
+                {open === c.id && (
+                  <div className="space-y-2 px-5 pb-5 pl-[46px]">
+                    {(c.excerpt ?? []).map((l, i) => (
+                      <div key={i} className="rounded-lg bg-card px-3 py-2 text-[13.5px] italic text-ink-2">
+                        « {l} »
+                      </div>
+                    ))}
+                    <div className="text-[13px] text-muted">Issue : {resolutionLabel(c.resolution ?? "")}</div>
+                  </div>
+                )}
+              </motion.div>
+            );
+          })}
+        </AnimatePresence>
       </div>
     </div>
   );
 }
 
-/* -------------------------------- Élèves -------------------------------- */
+/* ------------------------------ Élèves ------------------------------ */
 
 function Students({ sessions, cards }: { sessions: Session[]; cards: DifficultyCard[] }) {
-  const [open, setOpen] = useState<Session | null>(null);
   const rows = useMemo(() => {
     const m = new Map<string, { pseudo: string; sessions: Session[]; cards: DifficultyCard[] }>();
     for (const s of sessions) {
@@ -457,56 +350,44 @@ function Students({ sessions, cards }: { sessions: Session[]; cards: DifficultyC
       r.sessions.push(s);
       m.set(s.student_pseudo, r);
     }
-    const bySession = new Map(sessions.map((s) => [s.id, s.student_pseudo]));
-    for (const c of cards) m.get(bySession.get(c.session_id) ?? "")?.cards.push(c);
-    return [...m.values()].sort((a, b) => b.sessions.length - a.sessions.length);
+    const by = new Map(sessions.map((s) => [s.id, s.student_pseudo]));
+    for (const c of cards) m.get(by.get(c.session_id) ?? "")?.cards.push(c);
+    return [...m.values()].sort((a, b) => b.cards.length - a.cards.length);
   }, [sessions, cards]);
 
   return (
     <div>
-      <div className="font-serif text-2xl">Élèves</div>
-      <p className="mt-1 max-w-3xl text-[13.5px] text-muted">
-        Identifiants pseudonymisés. Vous voyez les tendances de chaque élève ; le détail d&apos;une séance n&apos;est visible que s&apos;il a choisi de la partager avec vous.
-      </p>
-      <Card className="mt-6 overflow-x-auto">
-        <table className="w-full min-w-[760px] text-[13.5px]">
+      <div className="font-serif text-3xl">Élèves</div>
+      <p className="mt-1 text-[14px] text-muted">Pseudonymes uniquement. Vous voyez les tendances, pas les conversations.</p>
+      <div className="mt-6 overflow-x-auto rounded-2xl border border-line">
+        <table className="w-full min-w-[640px] text-[14px]">
           <thead>
-            <tr className="border-b border-line bg-paper/60 text-left text-[12px] text-muted">
-              <th className="px-5 py-2.5 font-medium">Élève</th>
-              <th className="px-3 py-2.5 text-right font-medium">Séances</th>
-              <th className="px-3 py-2.5 font-medium">Trouvé seul ou avec indices</th>
-              <th className="px-3 py-2.5 font-medium">Piège récurrent</th>
-              <th className="px-5 py-2.5 font-medium">Séances partagées</th>
+            <tr className="border-b border-line text-left text-[13px] text-muted">
+              <th className="px-5 py-3 font-normal">Élève</th>
+              <th className="px-3 py-3 text-right font-normal">Exercices</th>
+              <th className="px-3 py-3 text-right font-normal">Trouvés sans corrigé</th>
+              <th className="px-5 py-3 font-normal">Difficulté qui revient</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((r) => {
               const solved = r.sessions.filter((s) => s.resolution && !["solution_complete", "non_resolu"].includes(s.resolution)).length;
-              const counts = new Map<string, number>();
-              r.cards.forEach((c) => counts.set(c.description ?? "", (counts.get(c.description ?? "") ?? 0) + 1));
-              const rec = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
-              const shared = r.sessions.filter((s) => s.shared_with_teacher);
+              const counts = new Map<string, DifficultyCard[]>();
+              r.cards.forEach((c) => counts.set(c.description ?? "", [...(counts.get(c.description ?? "") ?? []), c]));
+              const rec = [...counts.values()].sort((a, b) => b.length - a.length)[0];
               return (
-                <tr key={r.pseudo} className="border-b border-line last:border-0">
-                  <td className="px-5 py-3 font-medium">{r.pseudo}</td>
-                  <td className="px-3 py-3 text-right tabular-nums">{r.sessions.length}</td>
-                  <td className="px-3 py-3 tabular-nums">{pct(solved, r.sessions.length)} %</td>
-                  <td className="max-w-xs px-3 py-3 text-ink-2">
-                    {rec && rec[1] >= 2 ? <span>{rec[0]} <span className="text-muted">(×{rec[1]})</span></span> : <span className="text-faint">—</span>}
-                  </td>
-                  <td className="px-5 py-3">
-                    {shared.length ? (
-                      <div className="flex flex-wrap gap-1.5">
-                        {shared.map((s) => (
-                          <button key={s.id} onClick={() => setOpen(s)} className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-accent-soft px-2.5 py-0.5 text-[12px] font-medium text-accent hover:bg-accent hover:text-paper">
-                            <Eye size={12} /> {s.exercise_ref}
-                          </button>
-                        ))}
-                      </div>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 text-[12px] text-faint">
-                        <Lock size={12} /> privées
+                <tr key={r.pseudo} className="border-b border-line last:border-0 hover:bg-white/[0.02]">
+                  <td className="px-5 py-3.5 font-medium">{r.pseudo}</td>
+                  <td className="px-3 py-3.5 text-right tabular-nums text-ink-2">{r.sessions.length}</td>
+                  <td className="px-3 py-3.5 text-right tabular-nums text-ink-2">{pct(solved, r.sessions.length)} %</td>
+                  <td className="px-5 py-3.5">
+                    {rec && rec.length >= 2 ? (
+                      <span className="flex items-center gap-2 text-ink-2">
+                        <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: typeColor(rec[0].type) }} />
+                        {rec[0].description} <span className="text-faint">×{rec.length}</span>
                       </span>
+                    ) : (
+                      <span className="text-faint">—</span>
                     )}
                   </td>
                 </tr>
@@ -514,173 +395,45 @@ function Students({ sessions, cards }: { sessions: Session[]; cards: DifficultyC
             })}
           </tbody>
         </table>
-      </Card>
-      {open && <Transcript session={open} onClose={() => setOpen(null)} />}
-    </div>
-  );
-}
-
-function Transcript({ session, onClose }: { session: Session; onClose: () => void }) {
-  const [msgs, setMsgs] = useState<Message[] | null>(null);
-  useEffect(() => {
-    if (!supabase) return setMsgs([]);
-    supabase
-      .from("messages")
-      .select("*")
-      .eq("session_id", session.id)
-      .order("created_at")
-      .then(({ data }) => setMsgs(data ?? []));
-  }, [session.id]);
-  return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/70" onClick={onClose}>
-      <div className="rise flex h-full w-full max-w-lg flex-col bg-paper shadow-2xl" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between border-b border-line px-6 py-4">
-          <div>
-            <div className="font-medium">
-              {session.student_pseudo} · {session.exercise_ref}
-            </div>
-            <div className="text-[12px] text-muted">Séance partagée par l&apos;élève · {resolutionLabel(session.resolution ?? "")}</div>
-          </div>
-          <button onClick={onClose} className="cursor-pointer text-muted hover:text-ink" aria-label="Fermer">
-            <X size={18} />
-          </button>
-        </div>
-        <div className="flex-1 space-y-3 overflow-y-auto p-6">
-          {msgs === null && <Loader2 className="mx-auto animate-spin text-muted" />}
-          {msgs?.length === 0 && <div className="text-center text-[13px] text-muted">Aucun message enregistré.</div>}
-          {msgs?.map((m) => (
-            <div key={m.id} className={cx("flex", m.role === "student" ? "justify-end" : "justify-start")}>
-              <div
-                className={cx(
-                  "max-w-[85%] rounded-2xl px-4 py-2.5 text-[13.5px] leading-relaxed",
-                  m.role === "student" ? "rounded-br-md bg-ink text-paper" : "rounded-bl-md border border-line bg-card"
-                )}
-              >
-                <RichText text={m.content} />
-              </div>
-            </div>
-          ))}
-        </div>
       </div>
     </div>
   );
 }
 
-/* -------------------------------- Rapport -------------------------------- */
+/* ------------------------------ Skill ------------------------------ */
 
-function Report({ data, stats, daysToExam }: { data: Data; stats: Stats; daysToExam: number | null }) {
-  const week = stats.real.filter((s) => Date.now() - new Date(s.started_at).getTime() < 7 * 86400000);
-  const worst = stats.notions[0];
-  const conceptShare = pct(stats.realCards.filter((c) => c.type === "erreur_conceptuelle").length, stats.realCards.length);
-  const prereq = stats.top.filter((t) => t.type === "prerequis_manquant").slice(0, 2);
-  return (
-    <div className="mx-auto max-w-3xl">
-      <div className="no-print mb-4 flex justify-end">
-        <Button variant="outline" size="sm" onClick={() => window.print()}>
-          <Printer size={14} /> Imprimer / PDF
-        </Button>
-      </div>
-      <Card className="p-8 md:p-12">
-        <div className="text-[12px] uppercase tracking-[0.14em] text-muted">Rapport agrégé · {new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}</div>
-        <h1 className="mt-3 font-serif text-4xl leading-tight tracking-tight">{data.course.name}</h1>
-        <div className="mt-1 text-[14px] text-muted">
-          {data.course.level} · {data.course.institution} · {data.course.teacher_name}
-        </div>
-
-        <div className="mt-8 grid grid-cols-2 gap-4 border-y border-line py-6 sm:grid-cols-4">
-          {[
-            [String(stats.real.length), "séances au total"],
-            [String(week.length), "cette semaine"],
-            [String(stats.students), "élèves actifs"],
-            [daysToExam && daysToExam > 0 ? `J-${daysToExam}` : "—", "avant l'examen"],
-          ].map(([v, l]) => (
-            <div key={l}>
-              <div className="font-serif text-3xl">{v}</div>
-              <div className="text-[12px] text-muted">{l}</div>
-            </div>
-          ))}
-        </div>
-
-        <h2 className="mt-8 font-serif text-2xl">En bref</h2>
-        <p className="mt-3 text-[15px] leading-relaxed text-ink-2">
-          {stats.solvedRate} % des séances se terminent avec un exercice trouvé par l&apos;élève, seul ou avec des indices, et les élèves utilisent en moyenne{" "}
-          {stats.avgHints.toFixed(1).replace(".", ",")} indice par séance. La notion qui concentre le plus de difficultés est <b>{worst?.notion}</b> ({worst?.total} fiches).{" "}
-          {conceptShare} % des difficultés sont des erreurs conceptuelles : ce ne sont pas des fautes d&apos;inattention, mais des idées fausses qu&apos;un exercice de plus ne corrigera pas.
-        </p>
-
-        <h2 className="mt-8 font-serif text-2xl">Ce qu&apos;il faudrait reprendre en amphi</h2>
-        <ol className="mt-4 space-y-4">
-          {stats.top.slice(0, 3).map((t, i) => (
-            <li key={t.desc} className="flex gap-4">
-              <span className="font-serif text-2xl text-faint">{i + 1}</span>
-              <div>
-                <div className="text-[15px] font-medium leading-snug">{t.desc}</div>
-                <div className="mt-1 text-[13.5px] text-muted">
-                  {t.notion} · {t.ex} · {typeLabel(t.type).toLowerCase()} · {t.n} séances
-                </div>
-                <div className="mt-2 rounded-lg bg-paper px-3 py-2 font-mono text-[12px] text-ink-2">{t.excerpt[0]}</div>
-              </div>
-            </li>
-          ))}
-        </ol>
-
-        {prereq.length > 0 && (
-          <>
-            <h2 className="mt-8 font-serif text-2xl">Prérequis fragiles</h2>
-            <ul className="mt-3 list-disc space-y-1.5 pl-5 text-[15px] text-ink-2">
-              {prereq.map((p) => (
-                <li key={p.desc}>
-                  {p.desc} ({p.n} séances)
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-
-        <h2 className="mt-8 font-serif text-2xl">Exercices les plus bloquants</h2>
-        <table className="mt-4 w-full text-[14px]">
-          <tbody>
-            {stats.exercises.slice(0, 4).map((e) => (
-              <tr key={e.ref} className="border-b border-line">
-                <td className="py-2.5 font-medium">{e.ref}</td>
-                <td className="py-2.5 text-muted">{e.notion}</td>
-                <td className="py-2.5 text-right">{e.errRate} % avec difficulté</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-
-        <p className="mt-10 border-t border-line pt-4 text-[12px] leading-relaxed text-faint">
-          Données agrégées et pseudonymisées. Aucune statistique n&apos;est calculée en dessous de 5 élèves. Les séances de simulation (élèves simulés utilisés pour mesurer les versions du tuteur) sont exclues de ce rapport.
-        </p>
-      </Card>
-    </div>
-  );
-}
-
-/* -------------------------------- Correctifs -------------------------------- */
-
-function Patches({ data, onChange }: { data: Data; onChange: () => void }) {
+function SkillTab({ data, stats, onChange }: { data: Data; stats: Stats | null; onChange: () => void }) {
+  const [md, setMd] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [justAdded, setJustAdded] = useState(false);
   const current = data.versions[0]?.version ?? 1;
-  const accepted = data.patches.filter((p) => p.status === "accepte");
   const proposed = data.patches.filter((p) => p.status === "propose");
-  const cmp = versionCompare(data.sessions, data.cards, "TD4-Q2");
-  const hasMeasure = cmp.v1.n > 0 && cmp.v2.n > 0;
+  const accepted = data.patches.filter((p) => p.status === "accepte");
+  const slug = data.course.slug;
+
+  const fetchMd = useCallback(() => {
+    fetch(`/api/skill/${slug}?md=1`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.text() : Promise.reject()))
+      .then(setMd)
+      .catch(() => setMd("(Skill indisponible hors ligne)"));
+  }, [slug]);
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(fetchMd, [fetchMd, current]);
 
   async function accept(p: Patch) {
     if (!supabase) return;
     setBusy(true);
     const prev = data.versions[0];
-    const next = current + 1;
     await supabase.from("tutor_versions").insert({
       course_id: data.course.id,
-      version: next,
-      system_prompt: `${prev?.system_prompt ?? ""}\n  v${next} — ${p.after_text}`,
-      changelog: `Correctif « ${p.notion} » validé`,
+      version: current + 1,
+      system_prompt: prev?.system_prompt ?? "",
+      changelog: `Règle ajoutée : ${p.notion}`,
     });
-    await supabase.from("patches").update({ status: "accepte", to_version: next }).eq("id", p.id);
+    await supabase.from("patches").update({ status: "accepte", to_version: current + 1 }).eq("id", p.id);
     setBusy(false);
+    setJustAdded(true);
     onChange();
   }
   async function refuse(p: Patch) {
@@ -693,235 +446,158 @@ function Patches({ data, onChange }: { data: Data; onChange: () => void }) {
     setBusy(true);
     await supabase.from("tutor_versions").delete().eq("course_id", data.course.id).gt("version", 1);
     await supabase.from("patches").update({ status: "propose", to_version: null }).eq("course_id", data.course.id);
-    await supabase.from("sessions").delete().eq("course_id", data.course.id).eq("source", "demo_live");
+    await supabase.from("sessions").delete().eq("course_id", data.course.id).in("source", ["demo_live", "claude"]);
     setBusy(false);
+    setJustAdded(false);
     onChange();
   }
 
+  const why = stats?.alert ? `${stats.alert.ex.conceptRate} % des élèves sur ${stats.alert.ex.ref} font la même erreur : ${stats.alert.top.desc.charAt(0).toLowerCase() + stats.alert.top.desc.slice(1)}.` : null;
+
   return (
-    <div className="mx-auto max-w-4xl">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <div className="font-serif text-2xl">Correctifs du tuteur</div>
-          <p className="mt-1 max-w-2xl text-[13.5px] text-muted">
-            Quand une erreur se répète, l&apos;analyste propose une modification ciblée du tuteur. Rien ne change sans votre validation, et chaque version est mesurée.
-          </p>
-        </div>
-        {data.course.slug === "demo" && (accepted.length > 0 || data.patches.some((p) => p.status === "refuse")) && (
-          <Button variant="ghost" size="sm" onClick={resetDemo} disabled={busy}>
-            <RotateCcw size={14} /> Réinitialiser la démo
-          </Button>
+    <div className="grid gap-8 lg:grid-cols-[1.35fr_1fr]">
+      <div className="min-w-0 space-y-6">
+        {/* Amélioration proposée */}
+        {proposed.map((p) => (
+          <Card key={p.id} className="overflow-hidden border-gold/30">
+            <div className="p-6">
+              <div className="flex items-center gap-2 text-[13px] font-medium text-gold">
+                <Sparkles size={15} /> Amélioration proposée
+              </div>
+              {why && <p className="mt-2 text-[15px] leading-relaxed text-ink-2">{why}</p>}
+              <div className="mt-4 rounded-xl border border-line-2 bg-paper p-4 text-[15px] leading-relaxed">
+                <span className="text-accent">+ </span>
+                {p.after_text}
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 border-t border-line px-6 py-4">
+              <Button variant="warm" onClick={() => accept(p)} disabled={busy || !supabase}>
+                {busy ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} Ajouter au skill
+              </Button>
+              <Button variant="ghost" onClick={() => refuse(p)} disabled={busy || !supabase}>
+                Ignorer
+              </Button>
+            </div>
+          </Card>
+        ))}
+        {justAdded && proposed.length === 0 && (
+          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex items-start gap-3 rounded-2xl border border-accent/30 bg-accent-soft p-5">
+            <Check size={18} className="mt-0.5 shrink-0 text-accent" />
+            <div className="text-[15px] leading-relaxed">
+              Règle ajoutée. Vos élèves l&apos;ont dès leur prochaine séance : le connecteur la transmet à leur Claude, sans rien réinstaller.
+            </div>
+          </motion.div>
         )}
+
+        {/* Le skill écrit */}
+        <Card className="overflow-hidden">
+          <div className="flex items-center justify-between border-b border-line px-6 py-4">
+            <div>
+              <div className="font-serif text-xl">SKILL.md</div>
+              <div className="text-[13px] text-muted">Le tuteur que vos élèves importent · version {current}</div>
+            </div>
+            <ButtonLink href={`/api/skill/${slug}`} variant="outline" size="sm">
+              <Download size={14} /> Télécharger
+            </ButtonLink>
+          </div>
+          <SkillViewer md={md} rules={accepted.map((p) => p.after_text ?? "")} />
+        </Card>
       </div>
 
-      {proposed.length === 0 && accepted.length === 0 && (
-        <Card className="mt-6 p-8 text-center text-[14px] text-muted">
-          Aucun correctif pour l&apos;instant. Ils apparaissent quand une même erreur touche au moins 30 % des séances d&apos;un exercice.
-        </Card>
-      )}
+      <div className="space-y-6">
+        <ShareCard slug={slug} copied={copied} setCopied={setCopied} />
 
-      {proposed.map((p) => (
-        <Card key={p.id} className="mt-6 overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-6 py-4">
-            <div className="flex items-center gap-2.5">
-              <Badge tone="warn">Proposé</Badge>
-              <span className="font-medium">{p.notion}</span>
-              <span className="text-[13px] text-muted">· {p.section}</span>
-            </div>
-            <span className="text-[12.5px] text-muted">
-              v{current} → v{current + 1}
-            </span>
-          </div>
-          <div className="px-6 py-5">
-            <div className="text-[12px] font-medium uppercase tracking-wide text-muted">Pourquoi</div>
-            <p className="mt-1.5 text-[14.5px] leading-relaxed">{p.rationale}</p>
-            <div className="mt-5 grid gap-3 md:grid-cols-2">
-              <div className="rounded-xl border border-line bg-paper p-4">
-                <div className="text-[12px] font-medium text-muted">Avant</div>
-                <div className="mt-1.5 text-[14px] leading-relaxed text-ink-2 line-through decoration-faint">{p.before_text}</div>
-              </div>
-              <div className="rounded-xl border border-accent/30 bg-accent-soft/50 p-4">
-                <div className="text-[12px] font-medium text-accent">Après</div>
-                <div className="mt-1.5 text-[14px] leading-relaxed">{p.after_text}</div>
-              </div>
-            </div>
-            <div className="mt-4 text-[12.5px] text-muted">
-              Compatible avec la méthode pédagogique : le correctif ne donne pas la réponse plus vite, il change la façon d&apos;amener l&apos;élève à son erreur.
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2 border-t border-line bg-paper/50 px-6 py-4">
-            <Button variant="warm" onClick={() => accept(p)} disabled={busy || !supabase}>
-              {busy ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} Accepter et publier la v{current + 1}
-            </Button>
-            <Button variant="ghost" onClick={() => refuse(p)} disabled={busy || !supabase}>
-              Refuser
-            </Button>
-          </div>
-        </Card>
-      ))}
-
-      {accepted.map((p) => (
-        <Card key={p.id} className="mt-6 p-6">
-          <div className="flex items-center gap-2.5">
-            <Badge tone="accent">
-              <Check size={12} /> Accepté · v{p.to_version}
-            </Badge>
-            <span className="font-medium">{p.notion}</span>
-          </div>
-          <p className="mt-3 text-[14px] leading-relaxed text-ink-2">{p.after_text}</p>
-
-          {hasMeasure && p.notion === "Programmation dynamique" && (
-            <div className="mt-6 border-t border-line pt-6">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="font-serif text-xl">Mesure avant / après sur TD4-Q2</div>
-                <Badge tone="blue">
-                  <FlaskConical size={12} /> {cmp.v1.n} élèves simulés, mêmes personas en v1 et v2
-                </Badge>
-              </div>
-              <div className="mt-5 grid gap-4 sm:grid-cols-3">
-                {[
-                  { l: "Résolu sans la solution", a: cmp.v1.solvedNoSolution, b: cmp.v2.solvedNoSolution, u: " %", good: "up" },
-                  { l: "Solution complète demandée", a: cmp.v1.fullSolution, b: cmp.v2.fullSolution, u: " %", good: "down" },
-                  { l: "Indices par séance", a: cmp.v1.avgHints, b: cmp.v2.avgHints, u: "", good: "down" },
-                ].map((m) => {
-                  const max = Math.max(m.a, m.b, 1);
-                  const fmt = (x: number) => (m.u ? `${Math.round(x)}${m.u}` : x.toFixed(1).replace(".", ","));
-                  return (
-                    <div key={m.l} className="rounded-xl border border-line p-4">
-                      <div className="text-[12.5px] text-muted">{m.l}</div>
-                      <div className="mt-3 space-y-2">
-                        {[
-                          ["v1", m.a, "#565d70"],
-                          ["v2", m.b, "#c6ff3d"],
-                        ].map(([v, x, c]) => (
-                          <div key={v as string} className="flex items-center gap-2 text-[12.5px]">
-                            <span className="w-5 text-muted">{v}</span>
-                            <div className="h-2.5 flex-1 rounded-full bg-white/[0.06]">
-                              <div className="h-2.5 rounded-full" style={{ width: `${((x as number) / max) * 100}%`, background: c as string }} />
-                            </div>
-                            <span className="w-10 text-right tabular-nums">{fmt(x as number)}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-              <p className="mt-4 text-[12.5px] leading-relaxed text-muted">
-                Protocole : 12 profils d&apos;élèves simulés, avec des erreurs fixées à l&apos;avance, rejouent l&apos;exercice avec chaque version du tuteur. C&apos;est un indicateur reproductible, pas une preuve statistique ; la mesure sur vos vrais élèves s&apos;affiche ici dès 10 séances en v2.
-              </p>
-            </div>
+        <Card className="p-6">
+          <div className="font-serif text-xl">Historique</div>
+          <ol className="mt-4 space-y-4">
+            {data.versions.map((v, i) => (
+              <li key={v.id} className="flex gap-3">
+                <span className={cx("mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full", i === 0 ? "bg-accent" : "bg-line-2")} />
+                <div>
+                  <div className="text-[14.5px]">
+                    {v.changelog}
+                    {i === 0 && <span className="text-accent"> · en ligne</span>}
+                  </div>
+                  <div className="text-[12.5px] text-muted">
+                    Version {v.version} · {new Date(v.created_at).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" })}
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ol>
+          {slug === "demo" && (accepted.length > 0 || data.patches.some((p) => p.status === "refuse") || data.sessions.some((s) => s.source === "claude")) && (
+            <button onClick={resetDemo} disabled={busy} className="mt-6 flex cursor-pointer items-center gap-1.5 text-[13px] text-muted hover:text-ink">
+              <RotateCcw size={13} /> Réinitialiser la démo
+            </button>
           )}
         </Card>
-      ))}
+      </div>
     </div>
   );
 }
 
-/* -------------------------------- Skill & partage -------------------------------- */
-
-function SkillTab({ data }: { data: Data }) {
-  const [copied, setCopied] = useState(false);
-  const [showPrompt, setShowPrompt] = useState(false);
-  const link = typeof window !== "undefined" ? `${window.location.origin}/t/${data.course.slug}` : "";
-
-  function exportCsv() {
-    const header = "date,exercice,notion,type,description,resolution,indices";
-    const rows = data.cards
-      .filter((c) => data.sessions.find((s) => s.id === c.session_id)?.source !== "simulation")
-      .map((c) => [c.created_at.slice(0, 10), c.exercise_ref, c.notion, c.type, `"${(c.description ?? "").replace(/"/g, '""')}"`, c.resolution, c.hints_used].join(","));
-    const blob = new Blob([[header, ...rows].join("\n")], { type: "text/csv;charset=utf-8" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `fiches-erreurs-${data.course.slug}.csv`;
-    a.click();
-  }
-
+function SkillViewer({ md, rules }: { md: string | null; rules: string[] }) {
+  if (md === null)
+    return (
+      <div className="grid h-64 place-items-center text-muted">
+        <Loader2 className="animate-spin" />
+      </div>
+    );
   return (
-    <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
-      <div className="space-y-6">
-        <Card className="p-6">
-          <div className="text-[12px] text-muted">Lien élève</div>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <code className="flex-1 truncate rounded-xl bg-paper px-4 py-3 font-mono text-[13.5px]">{link}</code>
-            <Button
-              variant="outline"
-              onClick={() => {
-                navigator.clipboard?.writeText(link);
-                setCopied(true);
-                setTimeout(() => setCopied(false), 1500);
-              }}
-            >
-              {copied ? <Check size={15} /> : <Copy size={15} />} {copied ? "Copié" : "Copier"}
-            </Button>
-            <ButtonLink href={`/t/${data.course.slug}`} variant="outline">
-              <ExternalLink size={15} /> Ouvrir
+    <pre className="max-h-[560px] overflow-auto whitespace-pre-wrap px-6 py-5 font-mono text-[12.5px] leading-relaxed text-ink-2" data-lenis-prevent>
+      {md.split("\n").map((l, i) => {
+        const isRule = rules.some((r) => r && l.includes(r.slice(0, 40)));
+        const isHead = l.startsWith("#");
+        return (
+          <div key={i} className={cx(isHead && "mt-2 font-semibold text-ink", isRule && "-mx-2 rounded bg-accent-soft px-2 text-accent")}>
+            {l || " "}
+          </div>
+        );
+      })}
+    </pre>
+  );
+}
+
+function ShareCard({ slug, copied, setCopied }: { slug: string; copied: boolean; setCopied: (b: boolean) => void }) {
+  return (
+    <Card className="p-6">
+      <div className="font-serif text-xl">Partager aux élèves</div>
+      <p className="mt-1 text-[14px] text-muted">Deux choses à leur envoyer, par Moodle ou par e-mail.</p>
+      <ol className="mt-5 space-y-5">
+        <li className="flex gap-3">
+          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-line-2 text-[13px]">1</span>
+          <div className="min-w-0 flex-1">
+            <div className="text-[14.5px] font-medium">Le skill</div>
+            <div className="mt-0.5 text-[13px] text-muted">Dans Claude : Paramètres → Capacités → Skills → Importer.</div>
+            <ButtonLink href={`/api/skill/${slug}`} variant="outline" size="sm" className="mt-3">
+              <Download size={14} /> Télécharger le .zip
             </ButtonLink>
           </div>
-        </Card>
-        <Card className="p-6">
-          <div className="font-serif text-xl">Versions du skill</div>
-          <div className="mt-4 space-y-3">
-            {data.versions.map((v, i) => (
-              <div key={v.id} className="flex items-start gap-3">
-                <span className={cx("mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full text-[12px] font-medium", i === 0 ? "bg-accent text-paper" : "bg-paper text-muted")}>
-                  v{v.version}
-                </span>
-                <div>
-                  <div className="text-[14px] font-medium">
-                    {v.changelog} {i === 0 && <span className="ml-1 text-[12px] font-normal text-accent">· en ligne</span>}
-                  </div>
-                  <div className="text-[12px] text-muted">{new Date(v.created_at).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" })}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-          <button onClick={() => setShowPrompt(!showPrompt)} className="mt-5 cursor-pointer text-[13px] font-medium text-accent hover:underline">
-            {showPrompt ? "Masquer" : "Voir"} le prompt de la version en ligne
-          </button>
-          {showPrompt && (
-            <pre className="mt-3 max-h-96 overflow-auto whitespace-pre-wrap rounded-xl bg-ink p-4 font-mono text-[11.5px] leading-relaxed text-paper/85">{data.versions[0]?.system_prompt}</pre>
-          )}
-        </Card>
-      </div>
-      <Card className="p-6">
-        <div className="flex items-center gap-2 font-serif text-xl">
-          <Plug size={18} /> Intégrations
-        </div>
-        <p className="mt-1 text-[13px] text-muted">Récupérez les fiches erreurs là où vous travaillez déjà.</p>
-        <div className="mt-5 space-y-2.5">
-          <button onClick={exportCsv} className="flex w-full cursor-pointer items-center gap-3 rounded-xl border border-line-2 bg-card p-3.5 text-left hover:border-ink">
-            <Download size={17} className="text-accent" />
-            <div className="flex-1">
-              <div className="text-[14px] font-medium">Exporter les fiches (CSV)</div>
-              <div className="text-[12px] text-muted">Pour Excel, Sheets ou vos propres analyses</div>
+        </li>
+        <li className="flex gap-3">
+          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-line-2 text-[13px]">2</span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 text-[14.5px] font-medium">
+              <Plug size={14} /> Le connecteur Boucle
             </div>
-          </button>
-          {[
-            ["Moodle (LTI)", "Le tuteur dans votre espace de cours, connexion automatique des élèves"],
-            ["Google Drive / OneDrive", "Rapport hebdomadaire déposé dans un dossier partagé"],
-            ["API", "Fiches erreurs en JSON pour l'équipe pédagogique"],
-          ].map(([t, d]) => (
-            <div key={t} className="flex items-center gap-3 rounded-xl border border-line p-3.5">
-              <Plug size={17} className="text-faint" />
-              <div className="flex-1">
-                <div className="text-[14px] font-medium">{t}</div>
-                <div className="text-[12px] text-muted">{d}</div>
-              </div>
-              <Badge>Bientôt</Badge>
+            <div className="mt-0.5 text-[13px] text-muted">Paramètres → Connecteurs → Ajouter un connecteur personnalisé. Il remonte les difficultés, avec l&apos;accord de l&apos;élève.</div>
+            <div className="mt-3 flex items-center gap-2">
+              <code className="min-w-0 flex-1 truncate rounded-lg bg-paper px-3 py-2 font-mono text-[12.5px]">{MCP_URL}</code>
+              <button
+                onClick={() => {
+                  navigator.clipboard?.writeText(MCP_URL);
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 1500);
+                }}
+                className="grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-lg border border-line-2 text-muted hover:text-ink"
+                aria-label="Copier"
+              >
+                {copied ? <Check size={14} /> : <Copy size={14} />}
+              </button>
             </div>
-          ))}
-        </div>
-        <div className="mt-6 rounded-xl bg-paper p-4 text-[12.5px] leading-relaxed text-ink-2">
-          <div className="mb-1 flex items-center gap-1.5 font-medium">
-            <Lock size={13} /> Vie privée
           </div>
-          Statistiques agrégées, extraits anonymisés, aucune donnée en dessous de 5 élèves. Une séance n&apos;est lisible en détail que si l&apos;élève la partage.
-        </div>
-        <Link href="/onboarding" className="mt-6 inline-block text-[13px] font-medium text-accent hover:underline">
-          Créer un autre tuteur →
-        </Link>
-      </Card>
-    </div>
+        </li>
+      </ol>
+    </Card>
   );
 }

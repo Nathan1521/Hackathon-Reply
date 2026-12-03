@@ -23,7 +23,7 @@ export type Session = {
   tutor_version: number;
   student_pseudo: string;
   exercise_ref: string | null;
-  source: "reel" | "simulation" | "demo_live";
+  source: "reel" | "simulation" | "demo_live" | "claude";
   shared_with_teacher: boolean;
   resolution: string | null;
   hints_used: number;

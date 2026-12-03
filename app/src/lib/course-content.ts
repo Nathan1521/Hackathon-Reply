@@ -16,10 +16,10 @@ export type Resolution =
   | "non_resolu";
 
 export const ERROR_TYPES: { id: ErrorType; label: string; short: string; color: string }[] = [
-  { id: "erreur_conceptuelle", label: "Erreur conceptuelle", short: "Conceptuelle", color: "#FF2E74" },
-  { id: "methode_mal_choisie", label: "Méthode mal choisie", short: "Méthode", color: "#FF7A1A" },
-  { id: "prerequis_manquant", label: "Prérequis manquant", short: "Prérequis", color: "#5B8CFF" },
-  { id: "erreur_execution", label: "Erreur d'exécution", short: "Exécution", color: "#36F0FF" },
+  { id: "erreur_conceptuelle", label: "Erreur conceptuelle", short: "Conceptuelle", color: "#D9805F" },
+  { id: "methode_mal_choisie", label: "Méthode mal choisie", short: "Méthode", color: "#E2CC8C" },
+  { id: "prerequis_manquant", label: "Prérequis manquant", short: "Prérequis", color: "#8FA3D6" },
+  { id: "erreur_execution", label: "Erreur d'exécution", short: "Exécution", color: "#D7A0B4" },
 ];
 
 export const RESOLUTIONS: { id: Resolution; label: string }[] = [
@@ -32,7 +32,7 @@ export const RESOLUTIONS: { id: Resolution; label: string }[] = [
 ];
 
 export const typeLabel = (t: string) => ERROR_TYPES.find((e) => e.id === t)?.label ?? t;
-export const typeColor = (t: string) => ERROR_TYPES.find((e) => e.id === t)?.color ?? "#8A91A5";
+export const typeColor = (t: string) => ERROR_TYPES.find((e) => e.id === t)?.color ?? "#8B928C";
 export const resolutionLabel = (r: string) => RESOLUTIONS.find((e) => e.id === r)?.label ?? r;
 
 export type Notion = {

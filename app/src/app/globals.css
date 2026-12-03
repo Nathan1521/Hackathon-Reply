@@ -7,31 +7,29 @@
   bascule d'un coup.
 */
 @theme {
-  --color-paper: #06070b;
-  --color-card: #0d1017;
-  --color-card-2: #131722;
-  --color-ink: #f3f0e8;
-  --color-ink-2: #c4c8d4;
-  --color-muted: #8a91a5;
-  --color-faint: #565d70;
-  --color-line: #1c2130;
-  --color-line-2: #2a3144;
-  --color-accent: #c6ff3d;
-  --color-accent-2: #dbff85;
-  --color-accent-soft: #18220a;
-  --color-warn: #ff2e74;
-  --color-warn-soft: #2b0b18;
-  --color-gold: #ff5a1f;
-  --color-gold-soft: #2c1309;
-  --color-blue: #5b8cff;
-  --color-blue-soft: #0f1733;
-  --color-koi: #ff4f1f;
-  --color-cyan: #36f0ff;
-  --color-magenta: #ff3dcb;
+  --color-paper: #0c0c10;
+  --color-card: #131319;
+  --color-card-2: #1a1a21;
+  --color-ink: #eeebe6;
+  --color-ink-2: #c6c3cc;
+  --color-muted: #8f8c99;
+  --color-faint: #5b5866;
+  --color-line: #212029;
+  --color-line-2: #2e2c38;
+  --color-accent: #b8b0e8;
+  --color-accent-2: #cbc5f0;
+  --color-accent-soft: #1c1a2b;
+  --color-warn: #d9805f;
+  --color-warn-soft: #2a1813;
+  --color-gold: #e2cc8c;
+  --color-gold-soft: #262214;
+  --color-blue: #8fa3d6;
+  --color-blue-soft: #161c2a;
+  --color-koi: #e0704a;
   --font-sans: var(--font-body);
   --font-serif: var(--font-display);
   --font-display: var(--font-display);
-  --font-mono: var(--font-jet), ui-monospace, monospace;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 }
 
 html {
@@ -44,7 +42,6 @@ body {
   background: var(--color-paper);
   font-family: var(--font-body), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
-  font-feature-settings: "ss01", "ss02";
 }
 
 /* Titres : Unbounded, plus serré qu'au naturel */
@@ -55,13 +52,13 @@ body {
 }
 
 ::selection {
-  background: var(--color-koi);
-  color: #06070b;
+  background: var(--color-accent);
+  color: #0b0d0c;
 }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: #2a3144 transparent;
+  scrollbar-color: #2e2c38 transparent;
 }
 
 /* Lenis */
@@ -111,7 +108,7 @@ html.lenis body {
   inset: 0;
   border-radius: inherit;
   padding: 1px;
-  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), var(--spot, #ff4f1f), transparent 45%);
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), var(--spot, #b8b0e8), transparent 45%);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
@@ -125,7 +122,7 @@ html.lenis body {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), color-mix(in oklab, var(--spot, #ff4f1f) 12%, transparent), transparent 60%);
+  background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), color-mix(in oklab, var(--spot, #b8b0e8) 12%, transparent), transparent 60%);
   opacity: 0;
   transition: opacity 0.3s;
   z-index: -1;

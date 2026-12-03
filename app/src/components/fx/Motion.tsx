@@ -78,7 +78,7 @@ export function SplitReveal({ text, className, delay = 0, as = "h2" }: { text: s
             <Fragment key={i}>
             <span className="inline-block overflow-hidden pb-[0.08em] align-bottom">
               <motion.span
-                className={"inline-block " + (hl ? "text-koi" : "")}
+                className={"inline-block " + (hl ? "text-accent" : "")}
                 initial={{ y: "105%", opacity: 0, filter: "blur(8px)" }}
                 animate={inView ? { y: 0, opacity: 1, filter: "blur(0px)" } : {}}
                 transition={{ duration: 0.75, delay: delay + i * 0.045, ease: [0.2, 0.8, 0.2, 1] }}

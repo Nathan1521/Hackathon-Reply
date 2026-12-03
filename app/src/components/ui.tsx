@@ -11,11 +11,11 @@ export function LogoMark({ size = 26 }: { size?: number }) {
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden>
       <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2.5" />
       <g>
-        <path d="M16 5 a11 11 0 0 1 11 11" fill="none" stroke="#ff4f1f" strokeWidth="2.5" strokeLinecap="round" />
-        <circle cx="27" cy="16" r="3" fill="#ff4f1f" />
+        <path d="M16 5 a11 11 0 0 1 11 11" fill="none" stroke="#e8693f" strokeWidth="2.5" strokeLinecap="round" />
+        <circle cx="27" cy="16" r="3" fill="#e8693f" />
         <animateTransform attributeName="transform" type="rotate" from="0 16 16" to="360 16 16" dur="7s" repeatCount="indefinite" />
       </g>
-      <circle cx="16" cy="16" r="2.2" fill="#c6ff3d" />
+      <circle cx="16" cy="16" r="2.2" fill="#b8b0e8" />
     </svg>
   );
 }
@@ -36,8 +36,8 @@ type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" 
 const btnBase =
   "inline-flex items-center justify-center gap-2 rounded-full font-medium transition-all duration-300 disabled:opacity-40 disabled:cursor-not-allowed active:scale-[0.97] cursor-pointer";
 const btnVariant = {
-  primary: "bg-ink text-paper hover:bg-accent hover:shadow-[0_0_40px_-8px_#c6ff3d]",
-  warm: "bg-koi text-paper hover:bg-[#ff7447] hover:shadow-[0_0_40px_-8px_#ff4f1f]",
+  primary: "bg-ink text-paper hover:bg-white",
+  warm: "bg-accent text-paper hover:bg-accent-2",
   outline: "border border-line-2 bg-card/60 text-ink backdrop-blur hover:border-ink",
   ghost: "text-ink-2 hover:bg-white/5",
 };
@@ -68,7 +68,7 @@ export function ButtonLink({
 }
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx("spot rounded-2xl border border-line bg-card", className)}>{children}</div>;
+  return <div className={cx("rounded-2xl border border-line bg-card", className)}>{children}</div>;
 }
 
 export function Badge({ children, tone = "neutral", className }: { children: ReactNode; tone?: "neutral" | "accent" | "warn" | "gold" | "blue"; className?: string }) {
@@ -83,7 +83,7 @@ export function Badge({ children, tone = "neutral", className }: { children: Rea
 }
 
 export function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx("font-mono text-[11.5px] uppercase tracking-[0.18em] text-muted", className)}>{children}</div>;
+  return <div className={cx("text-[13px] font-medium text-muted", className)}>{children}</div>;
 }
 
 // Rend un texte avec **gras** et retours à la ligne, sans HTML brut.

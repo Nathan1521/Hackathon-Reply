@@ -1,42 +1,18 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  FileText,
-  Upload,
-  Sparkles,
-  X,
-  Plus,
-  Copy,
-  ExternalLink,
-  LayoutDashboard,
-  FileSearch,
-  ClipboardList,
-  GitPullRequestArrow,
-  Loader2,
-  ChevronDown,
-  Info,
-  Lock,
-} from "lucide-react";
-import { Logo, Button, ButtonLink, Card, Badge, cx } from "@/components/ui";
+import { AnimatePresence, motion } from "motion/react";
+import { ArrowLeft, ArrowRight, Check, Copy, Download, FileText, Loader2, Plug, Plus, Upload, X } from "lucide-react";
+import { Logo, Button, ButtonLink, cx } from "@/components/ui";
 import TutorChat from "@/components/TutorChat";
 import { DEMO_NOTIONS, DEMO_TRAPS, DEMO_MANDATORY_STEPS, EXERCISES } from "@/lib/course-content";
 import { type OnboardingAnswers, buildSkill, defaultAnswers, hintLadder, slugify } from "@/lib/skill";
+import { buildSkillFile, MCP_URL } from "@/lib/skill-file";
 import { supabase } from "@/lib/supabase";
 
-const STEPS = [
-  { t: "Votre cours", d: "2 min" },
-  { t: "Vos documents", d: "3 min" },
-  { t: "L'aide", d: "3 min" },
-  { t: "La méthode", d: "4 min" },
-  { t: "Le cadre", d: "2 min" },
-  { t: "Votre tuteur", d: "5 min" },
-  { t: "Publication", d: "1 min" },
-];
+const STEPS = ["Cours", "Documents", "Pédagogie", "Votre tuteur", "Partage"];
+const LEVELS = ["Licence 1", "Licence 2", "Licence 3", "Master 1", "Master 2", "Prépa", "École d'ingénieurs", "BUT / BTS"];
 
 const DEMO_FILES: OnboardingAnswers["files"] = [
   { name: "Cours_Algo_L2_chap1-5.pdf", kind: "cours", size: 2400000 },
@@ -46,8 +22,6 @@ const DEMO_FILES: OnboardingAnswers["files"] = [
   { name: "Corriges_TD1-TD5.pdf", kind: "corrige", size: 900000 },
   { name: "Partiel_2025.pdf", kind: "annale", size: 320000 },
 ];
-
-const KIND_LABEL = { cours: "Cours", td: "TD", corrige: "Corrigé", annale: "Annale" } as const;
 
 function guessKind(name: string): OnboardingAnswers["files"][number]["kind"] {
   const n = name.toLowerCase();
@@ -62,886 +36,563 @@ function emptyAnswers(): OnboardingAnswers {
   return { ...a, courseName: "", level: "", institution: "", teacherName: "", studentCount: "", notions: [], traps: [] };
 }
 
-/* ---------- petits composants de formulaire ---------- */
+/* ---------- briques ---------- */
 
-function Question({ title, why, children }: { title: string; why: string; children: React.ReactNode }) {
+function Title({ children, sub }: { children: ReactNode; sub?: string }) {
   return (
-    <div className="border-b border-line py-7 last:border-0">
-      <div className="font-serif text-[21px] leading-snug">{title}</div>
-      <div className="mt-1.5 flex items-start gap-1.5 text-[13.5px] leading-relaxed text-muted">
-        <Info size={14} className="mt-[3px] shrink-0" />
-        {why}
+    <div>
+      <h1 className="font-serif text-[clamp(32px,4.6vw,56px)] leading-[1.02]">{children}</h1>
+      {sub && <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-muted">{sub}</p>}
+    </div>
+  );
+}
+
+function Option({ on, onClick, t, d, tag }: { on: boolean; onClick: () => void; t: string; d?: string; tag?: string }) {
+  return (
+    <motion.button
+      whileTap={{ scale: 0.98 }}
+      onClick={onClick}
+      className={cx(
+        "relative cursor-pointer rounded-2xl border p-5 text-left transition-colors",
+        on ? "border-accent bg-accent-soft" : "border-line-2 hover:border-ink-2"
+      )}
+    >
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-[17px] font-medium">{t}</span>
+        {on ? (
+          <span className="grid h-6 w-6 place-items-center rounded-full bg-accent text-paper">
+            <Check size={14} strokeWidth={3} />
+          </span>
+        ) : (
+          tag && <span className="text-[12.5px] text-accent">{tag}</span>
+        )}
       </div>
-      <div className="mt-4">{children}</div>
-    </div>
+      {d && <div className="mt-1.5 text-[14px] leading-snug text-muted">{d}</div>}
+    </motion.button>
   );
 }
 
-function Choice<T extends string | number>({
-  value,
-  onChange,
-  options,
-}: {
-  value: T;
-  onChange: (v: T) => void;
-  options: { v: T; t: string; d?: string; tag?: string }[];
-}) {
+function Pill({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
   return (
-    <div className="grid gap-2.5 sm:grid-cols-3">
-      {options.map((o) => (
-        <button
-          key={String(o.v)}
-          onClick={() => onChange(o.v)}
-          className={cx(
-            "cursor-pointer rounded-xl border p-3.5 text-left transition-all",
-            value === o.v ? "border-ink bg-card shadow-[0_0_0_1px_#f3f0e8]" : "border-line bg-card/60 hover:border-line-2"
-          )}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[14px] font-medium">{o.t}</span>
-            {value === o.v ? (
-              <span className="grid h-4.5 w-4.5 place-items-center rounded-full bg-ink text-paper">
-                <Check size={11} />
-              </span>
-            ) : o.tag ? (
-              <span className="text-[11px] text-muted">{o.tag}</span>
-            ) : null}
-          </div>
-          {o.d && <div className="mt-1 text-[12.5px] leading-snug text-muted">{o.d}</div>}
-        </button>
-      ))}
-    </div>
+    <button
+      onClick={onClick}
+      className={cx(
+        "cursor-pointer rounded-full border px-4 py-2 text-[14.5px] transition-colors",
+        on ? "border-accent bg-accent-soft text-ink" : "border-line-2 text-muted hover:border-ink-2 hover:text-ink"
+      )}
+    >
+      {on && <Check size={13} className="mr-1.5 inline text-accent" />}
+      {children}
+    </button>
   );
 }
 
-function CheckList({
-  items,
-  onToggle,
-  onAdd,
-  onRemove,
-  addPlaceholder,
-}: {
-  items: { text: string; enabled: boolean }[];
-  onToggle: (i: number) => void;
-  onAdd?: (t: string) => void;
-  onRemove?: (i: number) => void;
-  addPlaceholder?: string;
-}) {
-  const [draft, setDraft] = useState("");
+/* ---------- page ---------- */
+
+const KEY = "boucle-onboarding-v2";
+
+export default function Onboarding() {
+  const [step, setStep] = useState(0);
+  const [dir, setDir] = useState(1);
+  const [a, setA] = useState<OnboardingAnswers>(emptyAnswers);
+  const [analysis, setAnalysis] = useState<"idle" | "running" | "done">("idle");
+  const [q, setQ] = useState(0);
+  const [published, setPublished] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    try {
+      const s = JSON.parse(localStorage.getItem(KEY) ?? "null");
+      if (s) {
+        /* eslint-disable react-hooks/set-state-in-effect */
+        if (s.a) setA(s.a);
+        if (typeof s.step === "number") setStep(s.step);
+        if (s.analysis === "done") setAnalysis("done");
+        if (s.published) setPublished(s.published);
+        /* eslint-enable react-hooks/set-state-in-effect */
+      }
+    } catch {}
+    setLoaded(true);
+  }, []);
+  useEffect(() => {
+    if (!loaded) return;
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ a, step, analysis, published }));
+    } catch {}
+  }, [a, step, analysis, published, loaded]);
+
+  const set = <K extends keyof OnboardingAnswers>(k: K, v: OnboardingAnswers[K]) => setA((p) => ({ ...p, [k]: v }));
+
+  function go(n: number) {
+    setDir(n > step ? 1 : -1);
+    setStep(n);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  const canNext = [a.courseName.trim().length > 2 && !!a.level, analysis === "done" && a.notions.some((n) => n.enabled), q >= 3, true, true][step];
+
   return (
-    <div className="space-y-2">
-      {items.map((it, i) => (
-        <div
-          key={i}
-          className={cx(
-            "group flex items-start gap-3 rounded-xl border px-3.5 py-2.5 transition-colors",
-            it.enabled ? "border-line-2 bg-card" : "border-line bg-transparent text-muted"
-          )}
-        >
-          <button
-            onClick={() => onToggle(i)}
-            aria-label="Activer"
-            className={cx(
-              "mt-0.5 grid h-[18px] w-[18px] shrink-0 cursor-pointer place-items-center rounded-[5px] border",
-              it.enabled ? "border-accent bg-accent text-paper" : "border-line-2 bg-card"
-            )}
+    <div className="flex min-h-screen flex-col">
+      <header className="sticky top-0 z-30 bg-paper/85 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-6 px-5">
+          <Logo />
+          <ol className="hidden items-center gap-1 md:flex">
+            {STEPS.map((s, i) => (
+              <li key={s} className="flex items-center gap-1">
+                <button
+                  disabled={i > step && !published}
+                  onClick={() => go(i)}
+                  className={cx(
+                    "flex cursor-pointer items-center gap-2 rounded-full px-3 py-1.5 text-[13.5px] transition-colors disabled:cursor-default",
+                    i === step ? "bg-card text-ink" : i < step ? "text-ink-2 hover:text-ink" : "text-faint"
+                  )}
+                >
+                  <span className={cx("grid h-5 w-5 place-items-center rounded-full text-[11px]", i < step ? "bg-accent text-paper" : i === step ? "bg-ink text-paper" : "border border-line-2")}>
+                    {i < step ? <Check size={11} strokeWidth={3} /> : i + 1}
+                  </span>
+                  {s}
+                </button>
+                {i < STEPS.length - 1 && <span className="h-px w-4 bg-line-2" />}
+              </li>
+            ))}
+          </ol>
+          <Link href="/" className="text-[14px] text-muted hover:text-ink">
+            Quitter
+          </Link>
+        </div>
+        <div className="h-px bg-line">
+          <motion.div className="h-full bg-accent" animate={{ width: `${((step + 1) / STEPS.length) * 100}%` }} transition={{ duration: 0.5 }} />
+        </div>
+      </header>
+
+      <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-14 md:py-20">
+        <AnimatePresence mode="wait" custom={dir}>
+          <motion.div
+            key={step}
+            custom={dir}
+            initial={{ opacity: 0, x: dir * 40 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: dir * -40 }}
+            transition={{ duration: 0.35, ease: [0.2, 0.8, 0.2, 1] }}
           >
-            {it.enabled && <Check size={12} strokeWidth={3} />}
-          </button>
-          <span className="flex-1 text-[14px] leading-snug">{it.text}</span>
-          {onRemove && (
-            <button onClick={() => onRemove(i)} className="cursor-pointer text-faint opacity-0 hover:text-ink group-hover:opacity-100" aria-label="Supprimer">
-              <X size={15} />
+            {step === 0 && <StepCourse a={a} set={set} onEnter={() => canNext && go(1)} />}
+            {step === 1 && <StepDocs a={a} set={set} analysis={analysis} setAnalysis={setAnalysis} />}
+            {step === 2 && <StepPedago a={a} set={set} q={q} setQ={setQ} />}
+            {step === 3 && <StepTutor a={a} />}
+            {step === 4 && <StepShare a={a} published={published} setPublished={setPublished} />}
+          </motion.div>
+        </AnimatePresence>
+
+        {!(step === 4 && published) && (
+          <div className="mt-14 flex items-center justify-between">
+            <Button variant="ghost" onClick={() => (step === 2 && q > 0 ? setQ(q - 1) : go(Math.max(0, step - 1)))} disabled={step === 0}>
+              <ArrowLeft size={16} /> Retour
+            </Button>
+            {step < 4 && (
+              <Button variant="warm" size="lg" onClick={() => go(step + 1)} disabled={!canNext} className="font-semibold">
+                {step === 2 ? "Écrire mon tuteur" : step === 3 ? "Publier" : "Continuer"} <ArrowRight size={16} />
+              </Button>
+            )}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
+
+/* ---------- 1. Cours ---------- */
+
+type SetFn = <K extends keyof OnboardingAnswers>(k: K, v: OnboardingAnswers[K]) => void;
+
+function StepCourse({ a, set, onEnter }: { a: OnboardingAnswers; set: SetFn; onEnter: () => void }) {
+  return (
+    <div>
+      <Title sub="Cinq étapes, une vingtaine de minutes. Rien n'est envoyé à vos élèves avant que vous ne le décidiez.">Quel cours voulez-vous équiper&nbsp;?</Title>
+      <input
+        autoFocus
+        value={a.courseName}
+        onChange={(e) => set("courseName", e.target.value)}
+        onKeyDown={(e) => e.key === "Enter" && onEnter()}
+        placeholder="Nom du cours"
+        className="mt-12 w-full border-b border-line-2 bg-transparent pb-3 font-serif text-[clamp(24px,3vw,36px)] outline-none transition-colors placeholder:text-faint focus:border-accent"
+      />
+      <div className="mt-10 text-[14px] text-muted">Niveau</div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {LEVELS.map((l) => (
+          <Pill key={l} on={a.level === l} onClick={() => set("level", l)}>
+            {l}
+          </Pill>
+        ))}
+      </div>
+      <div className="mt-10 text-[14px] text-muted">Votre nom, tel que vos élèves le verront</div>
+      <input
+        value={a.teacherName}
+        onChange={(e) => set("teacherName", e.target.value)}
+        onKeyDown={(e) => e.key === "Enter" && onEnter()}
+        placeholder="Ex. Mme Martin"
+        className="mt-3 w-full max-w-sm border-b border-line-2 bg-transparent pb-2 text-[18px] outline-none placeholder:text-faint focus:border-accent"
+      />
+      <button
+        onClick={() => {
+          set("courseName", "Algorithmique et complexité");
+          set("level", "Licence 2");
+          set("teacherName", "Mme Martin");
+          set("institution", "Université Paris-Saclay");
+        }}
+        className="mt-10 block cursor-pointer text-[14px] text-accent hover:underline"
+      >
+        Remplir avec l&apos;exemple de démo
+      </button>
+    </div>
+  );
+}
+
+/* ---------- 2. Documents ---------- */
+
+function StepDocs({ a, set, analysis, setAnalysis }: { a: OnboardingAnswers; set: SetFn; analysis: string; setAnalysis: (s: "idle" | "running" | "done") => void }) {
+  const [k, setK] = useState(0);
+  const [draft, setDraft] = useState("");
+  const add = (fs: OnboardingAnswers["files"]) => {
+    set("files", [...a.files, ...fs]);
+    setAnalysis("idle");
+  };
+  function run() {
+    setAnalysis("running");
+    setK(0);
+    [1, 2, 3].forEach((i) => setTimeout(() => setK(i), i * 700));
+    setTimeout(() => {
+      set("notions", DEMO_NOTIONS.map((n) => ({ id: n.id, name: n.name, td: n.td, enabled: true })));
+      set("traps", DEMO_TRAPS.map((t) => ({ text: t, enabled: true })));
+      setAnalysis("done");
+    }, 2600);
+  }
+
+  return (
+    <div>
+      <Title sub="Cours, TD, corrigés, annales. Les corrigés restent cachés : le tuteur s'en sert pour vérifier, jamais pour les montrer.">Déposez vos documents.</Title>
+
+      {analysis !== "done" && (
+        <>
+          <label
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              e.preventDefault();
+              add(Array.from(e.dataTransfer.files).map((f) => ({ name: f.name, kind: guessKind(f.name), size: f.size })));
+            }}
+            className="mt-10 flex cursor-pointer flex-col items-center justify-center rounded-3xl border border-dashed border-line-2 px-6 py-14 text-center transition-colors hover:border-accent hover:bg-accent-soft/40"
+          >
+            <Upload size={22} className="text-accent" />
+            <div className="mt-4 text-[17px]">Glissez vos fichiers ici, ou cliquez</div>
+            <div className="mt-1 text-[14px] text-muted">PDF, Word, LaTeX, Markdown</div>
+            <input type="file" multiple className="hidden" onChange={(e) => add(Array.from(e.target.files ?? []).map((f) => ({ name: f.name, kind: guessKind(f.name), size: f.size })))} />
+          </label>
+          {a.files.length === 0 && (
+            <button onClick={() => add(DEMO_FILES)} className="mt-4 cursor-pointer text-[14px] text-accent hover:underline">
+              Utiliser le pack de démo (Algorithmique L2)
             </button>
           )}
-        </div>
-      ))}
-      {onAdd && (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (draft.trim()) {
-              onAdd(draft.trim());
-              setDraft("");
-            }
-          }}
-          className="flex gap-2"
-        >
-          <input
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            placeholder={addPlaceholder}
-            className="h-10 flex-1 rounded-xl border border-dashed border-line-2 bg-transparent px-3.5 text-[14px] outline-none focus:border-ink focus:bg-card"
-          />
-          <Button variant="outline" size="md" type="submit" disabled={!draft.trim()}>
-            <Plus size={15} /> Ajouter
-          </Button>
-        </form>
+          {a.files.length > 0 && (
+            <div className="mt-6 flex flex-wrap gap-2">
+              {a.files.map((f, i) => (
+                <span key={i} className="inline-flex items-center gap-2 rounded-full border border-line-2 py-1.5 pl-3 pr-2 text-[13.5px] text-ink-2">
+                  <FileText size={13} className="text-muted" /> {f.name}
+                  <button onClick={() => set("files", a.files.filter((_, j) => j !== i))} className="cursor-pointer text-faint hover:text-ink" aria-label="Retirer">
+                    <X size={13} />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+          {a.files.length > 0 && analysis === "idle" && (
+            <Button variant="warm" size="lg" className="mt-8 font-semibold" onClick={run}>
+              Analyser mes documents
+            </Button>
+          )}
+          {analysis === "running" && (
+            <div className="mt-8 space-y-3">
+              {["Lecture des fichiers", "Repérage des notions", "Recherche des pièges dans les corrigés et annales"].map((l, i) => (
+                <motion.div key={l} initial={{ opacity: 0, x: -8 }} animate={{ opacity: i <= k ? 1 : 0.3, x: 0 }} className="flex items-center gap-3 text-[16px]">
+                  {i < k ? <Check size={17} className="text-accent" /> : i === k ? <Loader2 size={17} className="animate-spin text-accent" /> : <span className="h-4 w-4 rounded-full border border-line-2" />}
+                  {l}
+                </motion.div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+
+      {analysis === "done" && (
+        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="mt-10 space-y-10">
+          <div>
+            <div className="text-[15px] text-ink-2">
+              <b className="text-ink">{a.notions.filter((n) => n.enabled).length} notions</b> trouvées. Retirez celles qui ne sont pas au programme.
+            </div>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {a.notions.map((n, i) => (
+                <Pill key={n.id} on={n.enabled} onClick={() => set("notions", a.notions.map((x, j) => (j === i ? { ...x, enabled: !x.enabled } : x)))}>
+                  {n.name}
+                </Pill>
+              ))}
+            </div>
+          </div>
+          <div>
+            <div className="text-[15px] text-ink-2">
+              <b className="text-ink">{a.traps.filter((t) => t.enabled).length} pièges d&apos;examen</b> repérés dans vos corrigés. Le tuteur les surveillera.
+            </div>
+            <div className="mt-4 space-y-2">
+              {a.traps.map((t, i) => (
+                <button
+                  key={i}
+                  onClick={() => set("traps", a.traps.map((x, j) => (j === i ? { ...x, enabled: !x.enabled } : x)))}
+                  className={cx("flex w-full cursor-pointer items-start gap-3 rounded-xl px-1 py-1.5 text-left text-[15px] transition-colors", t.enabled ? "text-ink" : "text-faint line-through")}
+                >
+                  <span className={cx("mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md border", t.enabled ? "border-accent bg-accent text-paper" : "border-line-2")}>
+                    {t.enabled && <Check size={12} strokeWidth={3} />}
+                  </span>
+                  {t.text}
+                </button>
+              ))}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (draft.trim()) {
+                    set("traps", [...a.traps, { text: draft.trim(), enabled: true }]);
+                    setDraft("");
+                  }
+                }}
+                className="flex items-center gap-3 pt-1"
+              >
+                <Plus size={16} className="ml-1 text-muted" />
+                <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Ajouter un piège que vous voyez chaque année…" className="flex-1 border-b border-line-2 bg-transparent py-1.5 text-[15px] outline-none placeholder:text-faint focus:border-accent" />
+              </form>
+            </div>
+          </div>
+          <button onClick={() => setAnalysis("idle")} className="cursor-pointer text-[13px] text-muted hover:text-ink">
+            Changer les documents
+          </button>
+        </motion.div>
       )}
     </div>
   );
 }
 
-function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
+/* ---------- 3. Pédagogie : une question à la fois ---------- */
+
+function StepPedago({ a, set, q, setQ }: { a: OnboardingAnswers; set: SetFn; q: number; setQ: (n: number) => void }) {
+  const next = () => setTimeout(() => setQ(Math.min(q + 1, 3)), 280);
+  const questions = [
+    {
+      t: "Vos élèves peuvent-ils voir la solution complète\u00a0?",
+      body: (
+        <div className="grid gap-3 sm:grid-cols-3">
+          {(
+            [
+              ["jamais", "Jamais", "Le tuteur guide jusqu'au bout, sans rédiger la solution."],
+              ["apres_indices", "Après avoir cherché", "Une tentative et tous les indices d'abord.", "Recommandé"],
+              ["sur_demande", "Sur demande", "Après au moins un indice."],
+            ] as const
+          ).map(([v, t, d, tag]) => (
+            <Option key={v} on={a.solutionPolicy === v} t={t} d={d} tag={tag} onClick={() => (set("solutionPolicy", v), next())} />
+          ))}
+        </div>
+      ),
+    },
+    {
+      t: "Combien d'indices avant la solution\u00a0?",
+      body: (
+        <>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {([2, 3, 4] as const).map((v) => (
+              <Option key={v} on={a.hintLevels === v} t={`${v} indices`} tag={v === 3 ? "Recommandé" : undefined} onClick={() => (set("hintLevels", v), next())} />
+            ))}
+          </div>
+          <div className="mt-6 flex flex-wrap items-center gap-2 text-[14px] text-muted">
+            {hintLadder(a.hintLevels).map((h, i) => (
+              <span key={h} className="flex items-center gap-2">
+                <span className="rounded-full border border-line-2 px-3 py-1">{h}</span>
+                {i < a.hintLevels - 1 && <ArrowRight size={13} className="text-faint" />}
+              </span>
+            ))}
+          </div>
+        </>
+      ),
+    },
+    {
+      t: "Quand un élève tombe dans un piège\u00a0?",
+      body: (
+        <div className="grid gap-3 sm:grid-cols-3">
+          {(
+            [
+              ["contre_exemple", "Contre-exemple", "Il lui fait tester son idée sur un cas qui la met en défaut.", "Recommandé"],
+              ["signaler", "Il le signale", "Il nomme le piège et explique pourquoi."],
+              ["laisser_finir", "Plus tard", "Il laisse finir, puis y revient dans la correction."],
+            ] as const
+          ).map(([v, t, d, tag]) => (
+            <Option key={v} on={a.trapReaction === v} t={t} d={d} tag={tag} onClick={() => (set("trapReaction", v), next())} />
+          ))}
+        </div>
+      ),
+    },
+    {
+      t: "Comment parle-t-il à vos élèves\u00a0?",
+      body: (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Option on={a.tone === "tu"} t="Il les tutoie" d="Plus proche, les élèves osent plus poser de questions." onClick={() => set("tone", "tu")} />
+          <Option on={a.tone === "vous"} t="Il les vouvoie" d="Plus formel, comme en amphi." onClick={() => set("tone", "vous")} />
+        </div>
+      ),
+    },
+  ];
+
   return (
-    <label className="block">
-      <span className="text-[13px] font-medium text-ink-2">{label}</span>
-      <div className="mt-1.5">{children}</div>
-      {hint && <span className="mt-1 block text-[12px] text-muted">{hint}</span>}
-    </label>
+    <div>
+      <div className="flex items-center gap-2">
+        {questions.map((_, i) => (
+          <button key={i} onClick={() => setQ(i)} className={cx("h-1.5 cursor-pointer rounded-full transition-all", i === q ? "w-8 bg-accent" : i < q ? "w-4 bg-ink-2" : "w-4 bg-line-2")} aria-label={`Question ${i + 1}`} />
+        ))}
+        <span className="ml-2 text-[13px] text-muted">
+          Question {q + 1} sur {questions.length}
+        </span>
+      </div>
+      <AnimatePresence mode="wait">
+        <motion.div key={q} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.28 }} className="mt-8">
+          <Title>{questions[q].t}</Title>
+          <div className="mt-10">{questions[q].body}</div>
+        </motion.div>
+      </AnimatePresence>
+    </div>
   );
 }
 
-const inputCls = "h-11 w-full rounded-xl border border-line-2 bg-card px-3.5 text-[15px] outline-none focus:border-ink";
+/* ---------- 4. Votre tuteur ---------- */
 
-/* ---------- page ---------- */
-
-export default function Onboarding() {
-  const [step, setStep] = useState(0);
-  const [a, setA] = useState<OnboardingAnswers>(emptyAnswers);
-  const [analysis, setAnalysis] = useState<"idle" | "running" | "done">("idle");
-  const [analysisStep, setAnalysisStep] = useState(0);
-  const [published, setPublished] = useState<{ slug: string; saved: boolean } | null>(null);
-  const [publishing, setPublishing] = useState(false);
-  const [loaded, setLoaded] = useState(false);
-  const topRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem("boucle-onboarding");
-      if (raw) {
-        const s = JSON.parse(raw);
-        if (s.a) setA(s.a);
-        if (typeof s.step === "number") setStep(s.step);
-        if (s.analysis) setAnalysis(s.analysis === "running" ? "idle" : s.analysis);
-        if (s.published) setPublished(s.published);
-      }
-    } catch {}
-    setLoaded(true);
-  }, []);
-
-  useEffect(() => {
-    if (!loaded) return;
-    try {
-      localStorage.setItem("boucle-onboarding", JSON.stringify({ a, step, analysis, published }));
-    } catch {}
-  }, [a, step, analysis, published, loaded]);
-
-  const set = <K extends keyof OnboardingAnswers>(k: K, v: OnboardingAnswers[K]) => setA((p) => ({ ...p, [k]: v }));
+function StepTutor({ a }: { a: OnboardingAnswers }) {
+  const [testing, setTesting] = useState(false);
   const skill = useMemo(() => buildSkill(a), [a]);
-
-  function go(n: number) {
-    setStep(n);
-    topRef.current?.scrollIntoView({ behavior: "smooth" });
-  }
-
-  function fillDemo() {
-    setA((p) => ({
-      ...p,
-      courseName: p.courseName || "Algorithmique et complexité",
-      level: p.level || "Licence 2",
-      institution: p.institution || "Université Paris-Saclay",
-      teacherName: p.teacherName || "Mme Martin",
-      studentCount: p.studentCount || "120",
-      examDate: p.examDate || new Date(Date.now() + 18 * 86400000).toISOString().slice(0, 10),
-    }));
-  }
-
-  function runAnalysis() {
-    setAnalysis("running");
-    setAnalysisStep(0);
-    [1, 2, 3, 4].forEach((k) => setTimeout(() => setAnalysisStep(k), k * 650));
-    setTimeout(() => {
-      setA((p) => ({
-        ...p,
-        notions: DEMO_NOTIONS.map((n) => ({ id: n.id, name: n.name, td: n.td, enabled: true })),
-        traps: DEMO_TRAPS.map((t) => ({ text: t, enabled: true })),
-      }));
-      setAnalysis("done");
-    }, 2900);
-  }
-
-  async function publish() {
-    setPublishing(true);
-    const slug = `${slugify(a.courseName)}-${Math.random().toString(36).slice(2, 6)}`;
-    let saved = false;
-    if (supabase) {
-      const { data, error } = await supabase
-        .from("courses")
-        .insert({
-          slug,
-          name: a.courseName,
-          level: a.level,
-          institution: a.institution,
-          teacher_name: a.teacherName,
-          exam_date: a.examDate || null,
-          settings: a,
-        })
-        .select("id")
-        .single();
-      if (!error && data) {
-        await supabase.from("tutor_versions").insert({ course_id: data.id, version: 1, system_prompt: skill.prompt, changelog: "Création du skill" });
-        if (a.files.length) await supabase.from("materials").insert(a.files.map((f) => ({ course_id: data.id, kind: f.kind, filename: f.name })));
-        saved = true;
-      }
-    }
-    setPublished({ slug, saved });
-    setPublishing(false);
-  }
-
-  const canNext = [
-    a.courseName.trim().length > 2 && a.level.trim().length > 0,
-    a.files.length > 0 && analysis === "done" && a.notions.some((n) => n.enabled),
-    true,
-    true,
-    true,
-    true,
-    true,
-  ][step];
-
+  const file = useMemo(() => buildSkillFile({ slug: slugify(a.courseName), name: a.courseName, level: a.level, teacher_name: a.teacherName }, skill.prompt, [], 1), [a, skill]);
+  const summary = [
+    `Fait chercher l'élève avant toute aide, sur ${a.notions.filter((n) => n.enabled).length} notions.`,
+    `Donne jusqu'à ${a.hintLevels} indices, jamais le corrigé d'emblée.`,
+    `Surveille ${a.traps.filter((t) => t.enabled).length} pièges d'examen.`,
+    `Utilise vos notations, et ${a.tone === "tu" ? "tutoie" : "vouvoie"} vos élèves.`,
+  ];
   return (
-    <div className="flex min-h-screen flex-col" ref={topRef}>
-      <header className="sticky top-0 z-30 border-b border-line bg-paper/90 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
-          <Logo />
-          <div className="hidden text-[13px] text-muted sm:block">
-            Création du tuteur · étape {step + 1} sur {STEPS.length}
-          </div>
-          <Link href="/" className="text-[13px] text-muted hover:text-ink">
-            Quitter
-          </Link>
-        </div>
-        <div className="h-[3px] bg-line">
-          <div className="h-full bg-accent transition-all duration-500" style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
-        </div>
-      </header>
-
-      <div className="mx-auto grid w-full max-w-6xl flex-1 gap-10 px-5 py-10 md:grid-cols-[220px_1fr]">
-        <aside className="hidden md:block">
-          <ol className="sticky top-28 space-y-1">
-            {STEPS.map((s, i) => (
-              <li key={s.t}>
-                <button
-                  disabled={i > step && !published}
-                  onClick={() => go(i)}
-                  className={cx(
-                    "flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[14px] disabled:cursor-default",
-                    i === step ? "bg-card font-medium shadow-[0_0_0_1px_#2a3144]" : "text-muted"
-                  )}
-                >
-                  <span
-                    className={cx(
-                      "grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px]",
-                      i < step ? "bg-accent text-paper" : i === step ? "bg-ink text-paper" : "border border-line-2"
-                    )}
-                  >
-                    {i < step ? <Check size={13} /> : i + 1}
-                  </span>
-                  <span className="flex-1">{s.t}</span>
-                  <span className="text-[11px] text-faint">{s.d}</span>
-                </button>
-              </li>
+    <div>
+      <Title>Voici votre tuteur.</Title>
+      <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_1.1fr]">
+        <div>
+          <ul className="space-y-4">
+            {summary.map((s, i) => (
+              <motion.li key={s} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 + i * 0.12 }} className="flex gap-3 text-[17px] leading-snug">
+                <Check size={19} className="mt-0.5 shrink-0 text-accent" /> {s}
+              </motion.li>
             ))}
-          </ol>
-        </aside>
-
-        <main key={step} className="rise min-w-0">
-          {/* ---------------- 1. Le cours ---------------- */}
-          {step === 0 && (
-            <section>
-              <Badge tone="accent">Bienvenue</Badge>
-              <h1 className="mt-4 font-serif text-4xl leading-tight tracking-tight">Créons le tuteur de votre matière.</h1>
-              <p className="mt-3 max-w-2xl text-[15.5px] leading-relaxed text-ink-2">
-                Environ 20 minutes. Vous déposez vos documents, vous répondez à quelques questions de pédagogie, vous testez le tuteur comme un élève, puis vous le publiez. Rien n&apos;est envoyé à vos élèves avant votre validation.
-              </p>
-              <Card className="mt-8 p-6 md:p-8">
-                <div className="grid gap-5 md:grid-cols-2">
-                  <Field label="Nom du cours">
-                    <input className={inputCls} value={a.courseName} onChange={(e) => set("courseName", e.target.value)} placeholder="Ex. Algorithmique et complexité" />
-                  </Field>
-                  <Field label="Niveau">
-                    <select className={inputCls} value={a.level} onChange={(e) => set("level", e.target.value)}>
-                      <option value="">Choisir…</option>
-                      {["Licence 1", "Licence 2", "Licence 3", "Master 1", "Master 2", "Classe préparatoire", "École d'ingénieurs", "BUT / BTS"].map((l) => (
-                        <option key={l}>{l}</option>
-                      ))}
-                    </select>
-                  </Field>
-                  <Field label="Établissement">
-                    <input className={inputCls} value={a.institution} onChange={(e) => set("institution", e.target.value)} placeholder="Ex. Université Paris-Saclay" />
-                  </Field>
-                  <Field label="Votre nom, tel qu'il apparaîtra aux élèves">
-                    <input className={inputCls} value={a.teacherName} onChange={(e) => set("teacherName", e.target.value)} placeholder="Ex. Mme Martin" />
-                  </Field>
-                  <Field label="Nombre d'élèves" hint="Pour calibrer les seuils d'anonymat du tableau de bord.">
-                    <input className={inputCls} inputMode="numeric" value={a.studentCount} onChange={(e) => set("studentCount", e.target.value)} placeholder="Ex. 120" />
-                  </Field>
-                  <Field label="Date du prochain examen" hint="Le rapport hebdomadaire affichera le compte à rebours.">
-                    <input type="date" className={inputCls} value={a.examDate} onChange={(e) => set("examDate", e.target.value)} />
-                  </Field>
-                </div>
-                <button onClick={fillDemo} className="mt-6 cursor-pointer text-[13px] font-medium text-accent hover:underline">
-                  Remplir avec l&apos;exemple de démo
-                </button>
-              </Card>
-            </section>
-          )}
-
-          {/* ---------------- 2. Documents ---------------- */}
-          {step === 1 && (
-            <section>
-              <h1 className="font-serif text-4xl leading-tight tracking-tight">Déposez vos documents.</h1>
-              <p className="mt-3 max-w-2xl text-[15.5px] leading-relaxed text-ink-2">
-                Cours, feuilles de TD, corrigés, annales. Les corrigés restent confidentiels : le tuteur s&apos;en sert pour vérifier les réponses, jamais pour les montrer.
-              </p>
-
-              <Card className="mt-8 p-6 md:p-8">
-                <label
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    const fs = Array.from(e.dataTransfer.files).map((f) => ({ name: f.name, kind: guessKind(f.name), size: f.size }));
-                    set("files", [...a.files, ...fs]);
-                    setAnalysis("idle");
-                  }}
-                  className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-line-2 bg-paper/60 px-6 py-12 text-center hover:border-accent hover:bg-accent-soft/30"
-                >
-                  <div className="grid h-12 w-12 place-items-center rounded-full bg-card text-accent shadow-sm">
-                    <Upload size={20} />
-                  </div>
-                  <div className="mt-4 font-medium">Glissez vos fichiers ici, ou cliquez pour parcourir</div>
-                  <div className="mt-1 text-[13px] text-muted">PDF, Word, LaTeX, Markdown, images de copies scannées</div>
-                  <input
-                    type="file"
-                    multiple
-                    className="hidden"
-                    onChange={(e) => {
-                      const fs = Array.from(e.target.files ?? []).map((f) => ({ name: f.name, kind: guessKind(f.name), size: f.size }));
-                      set("files", [...a.files, ...fs]);
-                      setAnalysis("idle");
-                    }}
-                  />
-                </label>
-                {a.files.length === 0 && (
-                  <button
-                    onClick={() => {
-                      set("files", DEMO_FILES);
-                      setAnalysis("idle");
-                    }}
-                    className="mt-4 cursor-pointer text-[13px] font-medium text-accent hover:underline"
-                  >
-                    Pas de fichiers sous la main ? Utiliser le pack de démo (Algorithmique L2)
-                  </button>
-                )}
-
-                {a.files.length > 0 && (
-                  <div className="mt-6 divide-y divide-line rounded-xl border border-line">
-                    {a.files.map((f, i) => (
-                      <div key={i} className="flex items-center gap-3 px-4 py-2.5 text-[14px]">
-                        <FileText size={16} className="text-muted" />
-                        <span className="flex-1 truncate">{f.name}</span>
-                        <select
-                          value={f.kind}
-                          onChange={(e) => {
-                            const files = [...a.files];
-                            files[i] = { ...f, kind: e.target.value as typeof f.kind };
-                            set("files", files);
-                          }}
-                          className="rounded-lg border border-line bg-card px-2 py-1 text-[12.5px]"
-                        >
-                          {Object.entries(KIND_LABEL).map(([k, v]) => (
-                            <option key={k} value={k}>
-                              {v}
-                            </option>
-                          ))}
-                        </select>
-                        <span className="w-16 text-right text-[12px] text-faint">{(f.size / 1e6).toFixed(1)} Mo</span>
-                        <button
-                          onClick={() => {
-                            set("files", a.files.filter((_, j) => j !== i));
-                            setAnalysis("idle");
-                          }}
-                          className="cursor-pointer text-faint hover:text-ink"
-                          aria-label="Retirer"
-                        >
-                          <X size={15} />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {a.files.length > 0 && analysis === "idle" && (
-                  <Button className="mt-6" variant="warm" onClick={runAnalysis}>
-                    <Sparkles size={16} /> Analyser mes documents
-                  </Button>
-                )}
-
-                {analysis === "running" && (
-                  <div className="mt-6 space-y-2.5 rounded-xl bg-paper p-5">
-                    {["Lecture des fichiers", "Repérage des notions et de leur ordre", "Extraction des méthodes types", "Recherche des pièges dans les corrigés et annales"].map((l, i) => (
-                      <div key={l} className={cx("flex items-center gap-2.5 text-[14px]", i > analysisStep && "text-faint")}>
-                        {i < analysisStep ? (
-                          <Check size={16} className="text-accent" />
-                        ) : i === analysisStep ? (
-                          <Loader2 size={16} className="animate-spin" />
-                        ) : (
-                          <span className="h-4 w-4 rounded-full border border-line-2" />
-                        )}
-                        {l}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </Card>
-
-              {analysis === "done" && (
-                <div className="rise mt-6 grid gap-6 lg:grid-cols-2">
-                  <Card className="p-6">
-                    <div className="flex items-center justify-between">
-                      <div className="font-serif text-xl">Notions repérées</div>
-                      <Badge tone="accent">{a.notions.filter((n) => n.enabled).length} retenues</Badge>
-                    </div>
-                    <p className="mt-1 text-[13px] text-muted">Décochez ce qui n&apos;est pas au programme. Cliquez sur un nom pour le corriger.</p>
-                    <div className="mt-4 space-y-2">
-                      {a.notions.map((n, i) => (
-                        <div key={n.id} className={cx("flex items-center gap-3 rounded-xl border px-3 py-2", n.enabled ? "border-line-2 bg-card" : "border-line opacity-60")}>
-                          <button
-                            onClick={() => set("notions", a.notions.map((x, j) => (j === i ? { ...x, enabled: !x.enabled } : x)))}
-                            className={cx(
-                              "grid h-[18px] w-[18px] shrink-0 cursor-pointer place-items-center rounded-[5px] border",
-                              n.enabled ? "border-accent bg-accent text-paper" : "border-line-2"
-                            )}
-                            aria-label="Activer"
-                          >
-                            {n.enabled && <Check size={12} strokeWidth={3} />}
-                          </button>
-                          <input
-                            value={n.name}
-                            onChange={(e) => set("notions", a.notions.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))}
-                            className="flex-1 bg-transparent text-[14px] outline-none"
-                          />
-                          <span className="text-[12px] text-faint">{n.td}</span>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="mt-4 text-[12.5px] text-muted">
-                      {EXERCISES.length * 6} exercices détectés dans {a.files.filter((f) => f.kind === "td").length || 1} feuille(s) de TD.
-                    </div>
-                  </Card>
-                  <Card className="p-6">
-                    <div className="flex items-center justify-between">
-                      <div className="font-serif text-xl">Pièges repérés</div>
-                      <Badge tone="warn">dans vos corrigés et annales</Badge>
-                    </div>
-                    <p className="mt-1 text-[13px] text-muted">Le tuteur les surveillera pendant les séances. Ajoutez les vôtres.</p>
-                    <div className="mt-4">
-                      <CheckList
-                        items={a.traps}
-                        onToggle={(i) => set("traps", a.traps.map((x, j) => (j === i ? { ...x, enabled: !x.enabled } : x)))}
-                        onRemove={(i) => set("traps", a.traps.filter((_, j) => j !== i))}
-                        onAdd={(t) => set("traps", [...a.traps, { text: t, enabled: true }])}
-                        addPlaceholder="Un autre piège que vous voyez chaque année…"
-                      />
-                    </div>
-                  </Card>
-                </div>
-              )}
-              {analysis === "done" && (
-                <p className="mt-4 text-[12px] text-faint">
-                  Démo : l&apos;extraction affichée est celle du pack Algorithmique L2. En production, elle est faite par l&apos;agent concepteur sur vos fichiers.
-                </p>
-              )}
-            </section>
-          )}
-
-          {/* ---------------- 3. L'aide ---------------- */}
-          {step === 2 && (
-            <section>
-              <h1 className="font-serif text-4xl leading-tight tracking-tight">Jusqu&apos;où le tuteur peut-il aider ?</h1>
-              <p className="mt-3 max-w-2xl text-[15.5px] leading-relaxed text-ink-2">
-                C&apos;est le réglage qui fait la différence entre un tuteur qui fait apprendre et un outil qui fait les exercices à la place de l&apos;élève. Nos valeurs par défaut suivent la recherche.
-              </p>
-              <Card className="mt-8 px-6 md:px-8">
-                <Question
-                  title="L'élève peut-il obtenir la solution complète ?"
-                  why="Le tuteur de Harvard ne donnait jamais la réponse d'emblée. L'effort de recherche est ce qui fait apprendre."
-                >
-                  <Choice
-                    value={a.solutionPolicy}
-                    onChange={(v) => set("solutionPolicy", v)}
-                    options={[
-                      { v: "jamais", t: "Jamais", d: "Le tuteur guide jusqu'au bout sans rédiger la solution." },
-                      { v: "apres_indices", t: "Après effort", d: "Une tentative et tous les indices d'abord.", tag: "Recommandé" },
-                      { v: "sur_demande", t: "Sur demande", d: "Après au moins un indice." },
-                    ]}
-                  />
-                </Question>
-                <Question title="Combien de niveaux d'indices ?" why="Chaque indice en dit un peu plus. Plus il y a de niveaux, plus l'élève fait lui-même le chemin.">
-                  <Choice
-                    value={a.hintLevels}
-                    onChange={(v) => set("hintLevels", v)}
-                    options={[
-                      { v: 2, t: "2 niveaux", d: "Pour les exercices courts." },
-                      { v: 3, t: "3 niveaux", d: "Le bon équilibre en TD.", tag: "Recommandé" },
-                      { v: 4, t: "4 niveaux", d: "Pour les problèmes longs." },
-                    ]}
-                  />
-                  <div className="mt-4 flex flex-wrap items-center gap-2 text-[13px]">
-                    {hintLadder(a.hintLevels).map((h, i) => (
-                      <span key={h} className="flex items-center gap-2">
-                        <span className="rounded-full bg-gold-soft px-3 py-1 text-gold">
-                          {i + 1}. {h}
-                        </span>
-                        {i < a.hintLevels - 1 && <ArrowRight size={13} className="text-faint" />}
-                      </span>
-                    ))}
-                  </div>
-                </Question>
-                <Question title="Quand le tuteur repère un piège, que fait-il ?" why="Laisser l'élève découvrir lui-même son erreur ancre mieux la correction, mais prend plus de temps.">
-                  <Choice
-                    value={a.trapReaction}
-                    onChange={(v) => set("trapReaction", v)}
-                    options={[
-                      { v: "contre_exemple", t: "Contre-exemple", d: "Il fait tester l'idée sur un cas qui la met en défaut.", tag: "Recommandé" },
-                      { v: "signaler", t: "Il le signale", d: "Il nomme le piège et explique pourquoi." },
-                      { v: "laisser_finir", t: "Plus tard", d: "Il laisse finir, puis y revient dans la correction." },
-                    ]}
-                  />
-                </Question>
-              </Card>
-            </section>
-          )}
-
-          {/* ---------------- 4. La méthode ---------------- */}
-          {step === 3 && (
-            <section>
-              <h1 className="font-serif text-4xl leading-tight tracking-tight">Votre méthode, vos notations.</h1>
-              <p className="mt-3 max-w-2xl text-[15.5px] leading-relaxed text-ink-2">
-                Ce que ChatGPT ne sait pas : comment vous voulez que ce soit rédigé le jour de l&apos;examen.
-              </p>
-              <Card className="mt-8 px-6 md:px-8">
-                <Question
-                  title="Quelles étapes ne doivent jamais être sautées ?"
-                  why="Le tuteur refusera de valider une réponse qui saute ces étapes, même si le résultat est juste."
-                >
-                  <CheckList
-                    items={a.mandatorySteps}
-                    onToggle={(i) => set("mandatorySteps", a.mandatorySteps.map((x, j) => (j === i ? { ...x, enabled: !x.enabled } : x)))}
-                    onRemove={(i) => set("mandatorySteps", a.mandatorySteps.filter((_, j) => j !== i))}
-                    onAdd={(t) => set("mandatorySteps", [...a.mandatorySteps, { text: t, enabled: true }])}
-                    addPlaceholder="Ex. Toujours conclure par une phrase en français"
-                  />
-                </Question>
-                <Question title="Quelles notations et quel vocabulaire imposer ?" why="Le tuteur les utilise et reprend l'élève s'il s'en écarte. Écrivez-les comme vous les diriez en amphi.">
-                  <textarea
-                    value={a.notations}
-                    onChange={(e) => set("notations", e.target.value)}
-                    rows={4}
-                    className="w-full rounded-xl border border-line-2 bg-card p-3.5 text-[14.5px] leading-relaxed outline-none focus:border-ink"
-                  />
-                </Question>
-                <Question title="Quel ton pour s'adresser aux élèves ?" why="Un détail qui compte : les élèves posent plus de questions à un tuteur qui leur ressemble.">
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <Choice
-                      value={a.tone}
-                      onChange={(v) => set("tone", v)}
-                      options={[
-                        { v: "tu", t: "Tutoiement" },
-                        { v: "vous", t: "Vouvoiement" },
-                      ]}
-                    />
-                    <Choice
-                      value={a.style}
-                      onChange={(v) => set("style", v)}
-                      options={[
-                        { v: "concis", t: "Concis" },
-                        { v: "detaille", t: "Détaillé" },
-                      ]}
-                    />
-                  </div>
-                </Question>
-              </Card>
-            </section>
-          )}
-
-          {/* ---------------- 5. Le cadre ---------------- */}
-          {step === 4 && (
-            <section>
-              <h1 className="font-serif text-4xl leading-tight tracking-tight">Le cadre : notes et vie privée.</h1>
-              <p className="mt-3 max-w-2xl text-[15.5px] leading-relaxed text-ink-2">Deux réglages, et vous avez fini les questions.</p>
-              <Card className="mt-8 px-6 md:px-8">
-                <Question
-                  title="Certains exercices sont-ils notés ?"
-                  why="Sur un devoir noté, le tuteur n'aide pas sur le fond : il renvoie vers le cours et les exercices proches."
-                >
-                  <div className="flex flex-wrap gap-2">
-                    {["DM1", "DM2", ...EXERCISES.map((e) => e.ref)].map((r) => {
-                      const on = a.gradedExercises.includes(r);
-                      return (
-                        <button
-                          key={r}
-                          onClick={() => set("gradedExercises", on ? a.gradedExercises.filter((x) => x !== r) : [...a.gradedExercises, r])}
-                          className={cx(
-                            "cursor-pointer rounded-full border px-3.5 py-1.5 text-[13px]",
-                            on ? "border-warn bg-warn-soft text-warn" : "border-line-2 bg-card text-ink-2 hover:border-ink-2"
-                          )}
-                        >
-                          {on && <Lock size={12} className="mr-1 inline" />}
-                          {r}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </Question>
-                <Question
-                  title="Que voyez-vous des séances de vos élèves ?"
-                  why="Par défaut, vous voyez des tendances de classe et des extraits anonymisés. Pour que les élèves osent se tromper, ils doivent savoir qu'ils ne sont pas surveillés."
-                >
-                  <div className="space-y-2.5">
-                    <div className="flex items-start gap-3 rounded-xl border border-line-2 bg-card p-3.5">
-                      <span className="mt-0.5 grid h-[18px] w-[18px] place-items-center rounded-[5px] bg-accent text-paper">
-                        <Check size={12} strokeWidth={3} />
-                      </span>
-                      <div>
-                        <div className="text-[14px] font-medium">Fiches erreurs et rapport agrégé</div>
-                        <div className="text-[12.5px] text-muted">Toujours actif. Aucune statistique affichée en dessous de 5 élèves.</div>
-                      </div>
-                    </div>
-                    {(
-                      [
-                        ["shareSessions", "Séances partagées volontairement", "L'élève peut choisir de vous montrer une séance en entier, par exemple pour vous poser une question."],
-                        ["weeklyDigest", "Rapport hebdomadaire par e-mail", "Chaque lundi : les notions qui bloquent et ce qu'il faudrait reprendre en amphi."],
-                      ] as const
-                    ).map(([k, t, d]) => (
-                      <button
-                        key={k}
-                        onClick={() => set(k, !a[k])}
-                        className="flex w-full cursor-pointer items-start gap-3 rounded-xl border border-line-2 bg-card p-3.5 text-left"
-                      >
-                        <span
-                          className={cx(
-                            "mt-0.5 grid h-[18px] w-[18px] shrink-0 place-items-center rounded-[5px] border",
-                            a[k] ? "border-accent bg-accent text-paper" : "border-line-2"
-                          )}
-                        >
-                          {a[k] && <Check size={12} strokeWidth={3} />}
-                        </span>
-                        <div>
-                          <div className="text-[14px] font-medium">{t}</div>
-                          <div className="text-[12.5px] text-muted">{d}</div>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                </Question>
-              </Card>
-            </section>
-          )}
-
-          {/* ---------------- 6. Votre tuteur ---------------- */}
-          {step === 5 && <SkillStep a={a} skill={skill} />}
-
-          {/* ---------------- 7. Publication ---------------- */}
-          {step === 6 && (
-            <section>
-              {!published ? (
-                <>
-                  <h1 className="font-serif text-4xl leading-tight tracking-tight">Prêt à publier.</h1>
-                  <p className="mt-3 max-w-2xl text-[15.5px] leading-relaxed text-ink-2">
-                    Vos élèves recevront un lien. Vous pourrez modifier vos réglages à tout moment : chaque changement crée une nouvelle version du tuteur.
-                  </p>
-                  <Card className="mt-8 p-6 md:p-8">
-                    <div className="grid gap-4 text-[14px] sm:grid-cols-2">
-                      {[
-                        ["Cours", `${a.courseName} · ${a.level}`],
-                        ["Documents", `${a.files.length} fichiers, corrigés confidentiels`],
-                        ["Notions", `${a.notions.filter((n) => n.enabled).length} notions, ${a.traps.filter((t) => t.enabled).length} pièges surveillés`],
-                        ["Aide", `${a.hintLevels} niveaux d'indices · solution ${a.solutionPolicy === "jamais" ? "jamais" : a.solutionPolicy === "sur_demande" ? "sur demande" : "après effort"}`],
-                      ].map(([k, v]) => (
-                        <div key={k} className="rounded-xl bg-paper p-4">
-                          <div className="text-[12px] text-muted">{k}</div>
-                          <div className="mt-0.5 font-medium">{v}</div>
-                        </div>
-                      ))}
-                    </div>
-                    <Button size="lg" variant="warm" className="mt-7" onClick={publish} disabled={publishing}>
-                      {publishing ? <Loader2 size={17} className="animate-spin" /> : <Sparkles size={17} />} Publier le tuteur v1
-                    </Button>
-                  </Card>
-                </>
-              ) : (
-                <Published a={a} slug={published.slug} saved={published.saved} />
-              )}
-            </section>
-          )}
-
-          {!(step === 6 && published) && (
-            <div className="mt-10 flex items-center justify-between">
-              <Button variant="ghost" onClick={() => go(Math.max(0, step - 1))} disabled={step === 0}>
-                <ArrowLeft size={16} /> Retour
-              </Button>
-              {step < 6 && (
-                <Button onClick={() => go(step + 1)} disabled={!canNext} size="lg">
-                  {step === 4 ? "Générer mon tuteur" : step === 5 ? "Passer à la publication" : "Continuer"} <ArrowRight size={16} />
-                </Button>
-              )}
+          </ul>
+          {!testing ? (
+            <Button variant="outline" size="lg" className="mt-10" onClick={() => setTesting(true)}>
+              L&apos;essayer comme un élève
+            </Button>
+          ) : (
+            <div className="mt-10 overflow-hidden rounded-2xl border border-line">
+              <div className="border-b border-line px-5 py-3 text-[14px]">
+                <span className="text-muted">Test · </span>
+                {EXERCISES[0].ref} — {EXERCISES[0].title}
+              </div>
+              <div className="whitespace-pre-wrap border-b border-line px-5 py-3 text-[13.5px] leading-relaxed text-ink-2">{EXERCISES[0].statement}</div>
+              <TutorChat exercise={EXERCISES[0]} hintLevels={a.hintLevels} solutionPolicy={a.solutionPolicy} compact />
             </div>
           )}
-        </main>
+        </div>
+        <div className="overflow-hidden rounded-2xl border border-line bg-card">
+          <div className="border-b border-line px-5 py-3 text-[14px] text-muted">SKILL.md · le fichier que vos élèves importeront</div>
+          <pre className="max-h-[460px] overflow-auto whitespace-pre-wrap px-5 py-4 font-mono text-[12px] leading-relaxed text-ink-2">{file}</pre>
+        </div>
       </div>
     </div>
   );
 }
 
-function SkillStep({ a, skill }: { a: OnboardingAnswers; skill: ReturnType<typeof buildSkill> }) {
-  const [open, setOpen] = useState<number | null>(null);
-  const [showPrompt, setShowPrompt] = useState(false);
-  const [ex, setEx] = useState(EXERCISES[0]);
-  const summary = [
-    `Fait chercher l'élève avant toute aide, sur les ${a.notions.filter((n) => n.enabled).length} notions du cours « ${a.courseName || "votre cours"} ».`,
-    `Donne jusqu'à ${a.hintLevels} indices : ${hintLadder(a.hintLevels).join(", ").toLowerCase()}.`,
-    a.solutionPolicy === "jamais"
-      ? "Ne rédige jamais la solution complète."
-      : a.solutionPolicy === "apres_indices"
-        ? "Montre la correction seulement après une tentative et tous les indices."
-        : "Montre la correction sur demande, après un indice.",
-    `Surveille ${a.traps.filter((t) => t.enabled).length} pièges d'examen et ${a.trapReaction === "contre_exemple" ? "les fait tester sur un contre-exemple" : a.trapReaction === "signaler" ? "les signale" : "y revient dans la correction"}.`,
-    `Utilise vos notations et ${a.tone === "tu" ? "tutoie" : "vouvoie"} les élèves. Ne montre jamais vos corrigés.`,
-  ];
-  return (
-    <section>
-      <Badge tone="accent">
-        <Sparkles size={12} /> Skill v1 généré
-      </Badge>
-      <h1 className="mt-4 font-serif text-4xl leading-tight tracking-tight">Voici votre tuteur. Testez-le comme un élève.</h1>
-      <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_1.15fr]">
-        <div className="space-y-6">
-          <Card className="p-6">
-            <div className="font-serif text-xl">Ce que fera votre tuteur</div>
-            <ul className="mt-4 space-y-2.5">
-              {summary.map((s) => (
-                <li key={s} className="flex gap-2.5 text-[14px] leading-snug text-ink-2">
-                  <Check size={16} className="mt-0.5 shrink-0 text-accent" /> {s}
-                </li>
-              ))}
-            </ul>
-          </Card>
-          <Card className="p-6">
-            <div className="font-serif text-xl">Les 4 couches de votre skill</div>
-            <p className="mt-1 text-[13px] text-muted">Un skill de matière, c&apos;est ce qui transforme n&apos;importe quel modèle d&apos;IA en tuteur de votre cours.</p>
-            <div className="mt-4 space-y-2">
-              {skill.layers.map((l) => (
-                <div key={l.id} className="rounded-xl border border-line bg-card">
-                  <button onClick={() => setOpen(open === l.id ? null : l.id)} className="flex w-full cursor-pointer items-center gap-3 p-3.5 text-left">
-                    <span className="grid h-7 w-7 place-items-center rounded-lg bg-paper font-serif text-[14px]">{l.id}</span>
-                    <span className="flex-1">
-                      <span className="block text-[14px] font-medium">{l.title}</span>
-                      <span className="block text-[12px] text-muted">{l.who}</span>
-                    </span>
-                    <ChevronDown size={16} className={cx("text-muted transition-transform", open === l.id && "rotate-180")} />
-                  </button>
-                  {open === l.id && <pre className="whitespace-pre-wrap border-t border-line px-4 py-3 font-mono text-[12px] leading-relaxed text-ink-2">{l.body}</pre>}
-                </div>
-              ))}
-            </div>
-            <button onClick={() => setShowPrompt(!showPrompt)} className="mt-4 cursor-pointer text-[13px] font-medium text-accent hover:underline">
-              {showPrompt ? "Masquer" : "Voir"} le prompt complet envoyé au modèle
-            </button>
-            {showPrompt && (
-              <pre className="mt-3 max-h-80 overflow-auto whitespace-pre-wrap rounded-xl bg-ink p-4 font-mono text-[11.5px] leading-relaxed text-paper/85">{skill.prompt}</pre>
-            )}
-          </Card>
-        </div>
-        <Card className="overflow-hidden">
-          <div className="flex items-center justify-between border-b border-line px-5 py-3">
-            <div>
-              <div className="text-[12px] text-muted">Mode élève · test</div>
-              <div className="text-[14px] font-medium">{ex.ref} — {ex.title}</div>
-            </div>
-            <select
-              value={ex.ref}
-              onChange={(e) => setEx(EXERCISES.find((x) => x.ref === e.target.value)!)}
-              className="rounded-lg border border-line bg-card px-2 py-1 text-[12.5px]"
-            >
-              {EXERCISES.map((x) => (
-                <option key={x.ref} value={x.ref}>
-                  {x.ref}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="border-b border-line bg-paper/60 px-5 py-3 text-[13px] leading-relaxed text-ink-2 whitespace-pre-wrap">{ex.statement}</div>
-          <TutorChat exercise={ex} hintLevels={a.hintLevels} solutionPolicy={a.solutionPolicy} compact />
-        </Card>
-      </div>
-    </section>
-  );
-}
+/* ---------- 5. Partage ---------- */
 
-function Published({ a, slug, saved }: { a: OnboardingAnswers; slug: string; saved: boolean }) {
+function StepShare({ a, published, setPublished }: { a: OnboardingAnswers; published: string | null; setPublished: (s: string) => void }) {
+  const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
-  const origin = typeof window !== "undefined" ? window.location.origin : "";
-  const link = `${origin}/t/${slug}`;
+  const skill = useMemo(() => buildSkill(a), [a]);
+
+  async function publish() {
+    setBusy(true);
+    const slug = `${slugify(a.courseName)}-${Math.random().toString(36).slice(2, 6)}`;
+    if (supabase) {
+      const { data } = await supabase
+        .from("courses")
+        .insert({ slug, name: a.courseName, level: a.level, institution: a.institution, teacher_name: a.teacherName, exam_date: a.examDate || null, settings: a })
+        .select("id")
+        .single();
+      if (data) {
+        await supabase.from("tutor_versions").insert({ course_id: data.id, version: 1, system_prompt: skill.prompt, changelog: "Création du skill" });
+        if (a.files.length) await supabase.from("materials").insert(a.files.map((f) => ({ course_id: data.id, kind: f.kind, filename: f.name })));
+      }
+    }
+    setPublished(slug);
+    setBusy(false);
+  }
+
+  if (!published)
+    return (
+      <div>
+        <Title sub="Vos élèves recevront un fichier à importer dans Claude, et un connecteur qui vous remonte leurs difficultés, avec leur accord.">Prêt à publier.</Title>
+        <Button variant="warm" size="lg" className="mt-10 h-14 px-8 text-[16px] font-semibold" onClick={publish} disabled={busy}>
+          {busy && <Loader2 size={17} className="animate-spin" />} Publier mon tuteur
+        </Button>
+      </div>
+    );
+
   return (
     <div>
-      <div className="grid h-14 w-14 place-items-center rounded-2xl bg-accent text-paper">
-        <Check size={28} />
+      <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 18 }} className="grid h-14 w-14 place-items-center rounded-full bg-accent text-paper">
+        <Check size={26} strokeWidth={3} />
+      </motion.div>
+      <div className="mt-8">
+        <Title sub="Envoyez ces deux choses à vos élèves, par Moodle ou par e-mail.">Votre tuteur est prêt.</Title>
       </div>
-      <h1 className="mt-6 font-serif text-4xl leading-tight tracking-tight">Votre tuteur est en ligne.</h1>
-      <p className="mt-3 max-w-2xl text-[15.5px] leading-relaxed text-ink-2">
-        Partagez ce lien à vos élèves (Moodle, e-mail, QR code en amphi). Ils n&apos;ont besoin d&apos;aucun compte ni abonnement.
-      </p>
-      {!saved && <p className="mt-2 text-[13px] text-warn">Base de données indisponible : le tuteur fonctionne en mode local sur cet appareil.</p>}
-
-      <Card className="mt-8 p-6">
-        <div className="text-[12px] text-muted">Lien élève</div>
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <code className="flex-1 truncate rounded-xl bg-paper px-4 py-3 font-mono text-[14px]">{link}</code>
-          <Button
-            variant="outline"
-            onClick={() => {
-              navigator.clipboard?.writeText(link);
-              setCopied(true);
-              setTimeout(() => setCopied(false), 1800);
-            }}
-          >
-            {copied ? <Check size={15} /> : <Copy size={15} />} {copied ? "Copié" : "Copier"}
-          </Button>
-          <ButtonLink href={`/t/${slug}`} variant="outline">
-            <ExternalLink size={15} /> Ouvrir
+      <div className="mt-10 grid gap-4 md:grid-cols-2">
+        <div className="rounded-2xl border border-line p-6">
+          <div className="text-[13px] text-accent">1 · Le skill</div>
+          <div className="mt-2 text-[17px]">À importer dans Claude</div>
+          <div className="mt-1 text-[14px] text-muted">Paramètres → Capacités → Skills → Importer</div>
+          <ButtonLink href={`/api/skill/${published}`} variant="outline" className="mt-5">
+            <Download size={15} /> Télécharger le .zip
           </ButtonLink>
         </div>
-      </Card>
-
-      <div className="mt-10">
-        <div className="font-serif text-2xl">Votre tableau de bord, en 30 secondes</div>
-        <p className="mt-2 max-w-2xl text-[14.5px] leading-relaxed text-ink-2">
-          Dès que vos élèves l&apos;utilisent, chaque séance est analysée. Les premières tendances apparaissent à partir de 5 séances.
-        </p>
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">
-          {[
-            { icon: LayoutDashboard, t: "Vue d'ensemble", d: "Les notions qui bloquent, les exercices à risque et ce qu'il faudrait reprendre en amphi." },
-            { icon: FileSearch, t: "Fiches erreurs", d: "Chaque difficulté, classée par notion et par type (conceptuelle, méthode, prérequis, calcul), avec un extrait anonymisé." },
-            { icon: ClipboardList, t: "Rapport de la semaine", d: "Une synthèse agrégée de toute la classe, imprimable, à lire en 3 minutes." },
-            { icon: GitPullRequestArrow, t: "Correctifs", d: "Quand une erreur se répète, un correctif du tuteur vous est proposé. Vous acceptez, il passe en v2, et on mesure l'effet." },
-          ].map((c) => (
-            <Card key={c.t} className="p-5">
-              <c.icon size={20} className="text-accent" />
-              <div className="mt-3 font-medium">{c.t}</div>
-              <div className="mt-1 text-[13.5px] leading-relaxed text-ink-2">{c.d}</div>
-            </Card>
-          ))}
+        <div className="rounded-2xl border border-line p-6">
+          <div className="flex items-center gap-1.5 text-[13px] text-accent">
+            <Plug size={13} /> 2 · Le connecteur Boucle
+          </div>
+          <div className="mt-2 text-[17px]">Pour voir leurs difficultés</div>
+          <div className="mt-1 text-[14px] text-muted">Paramètres → Connecteurs → Ajouter un connecteur personnalisé</div>
+          <div className="mt-5 flex items-center gap-2">
+            <code className="min-w-0 flex-1 truncate rounded-lg bg-card px-3 py-2.5 font-mono text-[13px]">{MCP_URL}</code>
+            <button
+              onClick={() => {
+                navigator.clipboard?.writeText(MCP_URL);
+                setCopied(true);
+                setTimeout(() => setCopied(false), 1500);
+              }}
+              className="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-lg border border-line-2 text-muted hover:text-ink"
+              aria-label="Copier"
+            >
+              {copied ? <Check size={15} /> : <Copy size={15} />}
+            </button>
+          </div>
         </div>
-        <div className="mt-8 flex flex-wrap gap-3">
-          <ButtonLink href={`/prof/${slug}`} size="lg">
-            Ouvrir mon tableau de bord <ArrowRight size={16} />
-          </ButtonLink>
-          <ButtonLink href="/prof/demo" size="lg" variant="outline">
-            Voir un tableau de bord rempli
-          </ButtonLink>
-        </div>
-        <p className="mt-4 text-[12.5px] text-muted">{a.teacherName ? `${a.teacherName}, votre` : "Votre"} tableau de bord est vide tant qu&apos;aucun élève n&apos;a fait de séance : la démo montre à quoi il ressemblera après trois semaines.</p>
+      </div>
+      <div className="mt-10 flex flex-wrap gap-3">
+        <ButtonLink href={`/prof/${published}`} size="lg" variant="warm" className="font-semibold">
+          Ouvrir mon tableau de bord <ArrowRight size={16} />
+        </ButtonLink>
+        <ButtonLink href="/prof/demo" size="lg" variant="outline">
+          Voir un tableau de bord rempli
+        </ButtonLink>
       </div>
     </div>
   );

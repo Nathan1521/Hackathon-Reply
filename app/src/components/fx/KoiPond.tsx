@@ -12,13 +12,13 @@ import { useEffect, useRef, type MutableRefObject } from "react";
 type Palette = { base: string; patches: string[]; fin: string; glow?: string };
 
 const PALETTES: Palette[] = [
-  { base: "#f4efe6", patches: ["#ff4f1f", "#ff4f1f"], fin: "rgba(244,239,230,0.55)" }, // kohaku
-  { base: "#ff4f1f", patches: ["#0b0c10", "#ffd2b8"], fin: "rgba(255,79,31,0.5)" }, // hi utsuri
-  { base: "#14151b", patches: ["#ff4f1f", "#f4efe6"], fin: "rgba(244,239,230,0.35)" }, // showa
-  { base: "#ff8a1f", patches: ["#ffc46b"], fin: "rgba(255,160,60,0.5)" }, // ogon
-  { base: "#36f0ff", patches: ["#0b0c10", "#c9fbff"], fin: "rgba(54,240,255,0.45)", glow: "#36f0ff" }, // néon
-  { base: "#c6ff3d", patches: ["#ff3dcb"], fin: "rgba(198,255,61,0.45)", glow: "#c6ff3d" }, // néon
-  { base: "#f4efe6", patches: ["#0b0c10", "#ff4f1f"], fin: "rgba(244,239,230,0.5)" }, // tancho
+  { base: "#f4efe6", patches: ["#e8693f", "#e8693f"], fin: "rgba(244,239,230,0.55)" }, // kohaku
+  { base: "#e8693f", patches: ["#0b0c10", "#ffd2b8"], fin: "rgba(232,105,63,0.5)" }, // hi utsuri
+  { base: "#14151b", patches: ["#e8693f", "#f4efe6"], fin: "rgba(244,239,230,0.35)" }, // showa
+  { base: "#e88a3f", patches: ["#ffc46b"], fin: "rgba(255,160,60,0.5)" }, // ogon
+  { base: "#b9c7cf", patches: ["#e8693f", "#3d4a55"], fin: "rgba(185,199,207,0.45)" }, // asagi
+  { base: "#e9d9b0", patches: ["#d8a868"], fin: "rgba(233,217,176,0.45)" }, // yamabuki
+  { base: "#f4efe6", patches: ["#0b0c10", "#e8693f"], fin: "rgba(244,239,230,0.5)" }, // tancho
 ];
 
 type Seg = { x: number; y: number };
@@ -110,8 +110,8 @@ export default function KoiPond({
     };
 
     const burst = (x: number, y: number, strong = true) => {
-      ripples.push({ x, y, r: 2, max: strong ? 160 : 60, life: 1, c: strong ? "255,79,31" : "54,240,255" });
-      if (strong) ripples.push({ x, y, r: 0, max: 240, life: 1, c: "243,240,232" });
+      ripples.push({ x, y, r: 2, max: strong ? 160 : 60, life: 1, c: strong ? "184,176,232" : "236,235,228" });
+      if (strong) ripples.push({ x, y, r: 0, max: 240, life: 1, c: "236,235,228" });
       const nb = strong ? 14 : 3;
       for (let i = 0; i < nb; i++) bubbles.push({ x: x + rand(-14, 14), y: y + rand(-8, 8), r: rand(1.5, strong ? 6 : 3), vy: rand(0.4, 1.6), ph: rand(0, 6), life: 1 });
     };
@@ -123,7 +123,7 @@ export default function KoiPond({
       ptr.active = ptr.x >= 0 && ptr.y >= 0 && ptr.x <= W && ptr.y <= H;
       const sp = Math.hypot(ptr.x - ptr.lx, ptr.y - ptr.ly);
       if (ptr.active && sp > 28) {
-        ripples.push({ x: ptr.x, y: ptr.y, r: 1, max: 34 + Math.min(sp, 60), life: 0.7, c: "54,240,255" });
+        ripples.push({ x: ptr.x, y: ptr.y, r: 1, max: 34 + Math.min(sp, 60), life: 0.7, c: "236,235,228" });
         ptr.lx = ptr.x;
         ptr.ly = ptr.y;
       }
@@ -343,8 +343,8 @@ export default function KoiPond({
         const x = W * (0.3 + 0.4 * Math.sin(t * 0.0021 + i * 2.1));
         const y = H * (0.35 + 0.3 * Math.cos(t * 0.0017 + i * 1.3));
         const g = ctx.createRadialGradient(x, y, 0, x, y, Math.max(W, H) * 0.45);
-        const c = i === 0 ? "54,240,255" : i === 1 ? "255,61,203" : "91,140,255";
-        g.addColorStop(0, `rgba(${c},0.07)`);
+        const c = i === 0 ? "150,140,210" : i === 1 ? "200,140,160" : "120,140,190";
+        g.addColorStop(0, `rgba(${c},0.06)`);
         g.addColorStop(1, `rgba(${c},0)`);
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, W, H);
@@ -369,7 +369,7 @@ export default function KoiPond({
       }
       for (const k of kois) drawKoi(k, false);
       for (const b of bubbles) {
-        ctx.strokeStyle = "rgba(200,245,255,0.55)";
+        ctx.strokeStyle = "rgba(220,235,228,0.45)";
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
