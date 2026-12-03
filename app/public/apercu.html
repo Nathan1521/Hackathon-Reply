@@ -26,8 +26,9 @@
     h1,h2,h3,p{margin:0}
     h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(34px,5vw,60px);font-weight:500;line-height:1.04;letter-spacing:-.06em}
     .leader{margin-top:11px;color:var(--muted);font-size:15px}
-    .switch{display:none}
-    .panels{display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,.86fr);gap:22px;align-items:start}
+    .switch{display:flex;margin-bottom:14px;gap:6px}
+    .switch button[aria-pressed="true"]{background:var(--blue-soft);border-color:#cdd4fc}
+    .panels{max-width:760px}
     .panel{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
     .panel-head{padding:18px 22px 15px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line)}
     .panel-head h2{font-size:18px;letter-spacing:-.03em}
@@ -53,6 +54,13 @@
     .button.secondary:hover{background:var(--blue-soft)}
     .button:disabled{background:var(--green-soft);color:var(--green);cursor:default}
     .chat-tools{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+    .progress{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;color:var(--muted);font-size:13px}
+    .checkpoint{margin-top:14px;padding:13px;border:1px solid var(--line);border-radius:11px}
+    .checkpoint label{display:block;color:var(--ink);font-weight:700;font-size:14px}
+    .checkpoint label+label{margin-top:9px}
+    .checkpoint select,.checkpoint input{display:block;width:100%;margin-top:4px;padding:8px 9px;border:1px solid #cdd4e7;border-radius:8px;background:white;color:var(--ink);font:inherit;font-size:14px}
+    .checkpoint .button{margin-top:10px}
+    .checkpoint p{color:var(--text);font-size:14px;margin-bottom:7px}
     .text-button{border:0;background:none;color:var(--blue);padding:3px 0;font-size:14px;font-weight:750;text-align:left}
     .text-button:hover{text-decoration:underline}
     .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:16px}
@@ -82,15 +90,15 @@
 <body>
   <header><div class="wrap">
     <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Déclic</div>
-    <span class="simulation">Simulation locale · réponses scénarisées</span>
+    <span class="simulation">Démo locale · tuteur simulé</span>
   </div></header>
   <main class="wrap">
     <div class="hero"><div>
       <p class="eyebrow">Algorithmique · TD1-Q1</p>
       <h1>Glouton ou dynamique&nbsp;?</h1>
-      <p class="leader">Repérez une erreur, validez un correctif et rejouez la séance.</p>
+      <p class="leader">Le prof fixe les règles. Le tuteur guide jusqu’à la validation de l’entraînement.</p>
     </div></div>
-    <nav class="switch" aria-label="Aller à un espace">
+    <nav class="switch" aria-label="Changer de rôle dans la démo">
       <button class="button secondary" type="button" data-jump="student" aria-pressed="true">Élève</button>
       <button class="button secondary" type="button" data-jump="teacher" aria-pressed="false">Enseignant</button>
     </nav>
@@ -98,6 +106,7 @@
       <section id="student" class="panel" aria-labelledby="student-heading" tabindex="-1">
         <div class="panel-head"><h2 id="student-heading">Espace élève</h2><span id="session-version" class="pill">Session v1</span></div>
         <div class="panel-content">
+          <div class="progress"><span id="training-progress" class="pill" role="status">1 / 3 · Proposer une démarche</span><span>Skill défini par l’enseignant · lecture seule</span></div>
           <div class="problem">
             <h3>Programmer des animations</h3>
             <p>Maximisez les points sans choisir deux créneaux consécutifs.</p>
@@ -114,9 +123,35 @@
             <button id="hint" class="text-button" type="button">Demander un indice</button>
             <button id="replay" class="button secondary" type="button">Rejouer en v1</button>
           </div>
+          <form id="reason-check" class="checkpoint" hidden>
+            <label>Pourquoi le choix du 10 peut-il faire perdre des points&nbsp;?
+              <select id="reason-choice" required>
+                <option value="">Choisir une justification</option>
+                <option value="largest">Un maximum local est toujours optimal.</option>
+                <option value="neighbors">Choisir le 10 écarte deux créneaux compatibles entre eux.</option>
+                <option value="all">Il faut choisir les quatre créneaux.</option>
+              </select>
+            </label>
+            <button type="submit" class="button">Vérifier la démarche</button>
+          </form>
+          <form id="transfer-check" class="checkpoint" hidden>
+            <p><strong>Nouveau cas</strong> · Trois créneaux valent 4, 7 et 4 points. Deux créneaux consécutifs restent incompatibles.</p>
+            <label>Quel est le meilleur score&nbsp;?
+              <input id="transfer-score" type="number" min="0" step="1" required>
+            </label>
+            <label>Pourquoi cette sélection est-elle optimale&nbsp;?
+              <select id="transfer-choice" required>
+                <option value="">Choisir une justification</option>
+                <option value="center">Le plus gros gain est au milieu.</option>
+                <option value="adjacent">On peut cumuler le milieu et un voisin.</option>
+                <option value="ends">Les deux extrémités sont compatibles et leur somme dépasse 7.</option>
+              </select>
+            </label>
+            <button type="submit" class="button">Valider l’entraînement</button>
+          </form>
         </div>
       </section>
-      <section id="teacher" class="panel" aria-labelledby="teacher-heading" tabindex="-1">
+      <section id="teacher" class="panel" aria-labelledby="teacher-heading" tabindex="-1" hidden>
         <div class="panel-head"><h2 id="teacher-heading">Espace enseignant</h2><span id="published-version" class="pill success">v1 publiée</span></div>
         <div class="panel-content">
           <div class="stats" aria-label="Bilan des séances simulées">
@@ -128,9 +163,10 @@
           <div class="signal"><strong>Mauvais état de la récurrence</strong><b>1 / 6</b></div>
           <div class="signal"><strong>Erreur de calcul</strong><b>1 / 6</b></div>
           <div class="patch">
-            <span id="patch-state" class="pill warm">À valider</span>
+            <span id="patch-state" class="pill warm">Brouillon automatique</span>
             <h3>Faire comparer les deux plans</h3>
             <p>Quand l’élève choisit la plus grande valeur, lui faire comparer les créneaux qu’il écarte et les totaux des deux plans.</p>
+            <p id="patch-evidence"></p>
             <button id="approve" class="button" type="button">Valider et publier la v2</button>
           </div>
           <div id="compare" class="compare" hidden>
@@ -163,6 +199,31 @@
     let publishedVersion = 1;
     let sessionVersion = 1;
     let hintsShown = 0;
+    let stage = 1;
+    let sessionNumber = 0;
+    const recurringSessions = new Set(greedyCases.map((_, index) => `fixture-${index}`));
+    const patchThreshold = 3;
+
+    function renderEvidence() {
+      const count = recurringSessions.size;
+      const total = seedCases.length + sessionNumber - 1;
+      $('count-sessions').textContent = total;
+      $('count-cards').textContent = demoCases.length + count - greedyCases.length;
+      $('count-greedy').textContent = `${count} / ${total}`;
+      $('count-greedy-rate').textContent = new Intl.NumberFormat('fr-FR', { style: 'percent' }).format(count / total);
+      $('patch-evidence').textContent = `${count} séances avec la même difficulté. Seuil de proposition automatique : ${patchThreshold}.`;
+      $('approve').disabled = count < patchThreshold || publishedVersion === 2;
+    }
+
+    function renderStage() {
+      const labels = ['1 / 3 · Proposer une démarche', '2 / 3 · Expliquer son choix', '3 / 3 · Réussir un nouveau cas', 'Entraînement validé'];
+      $('training-progress').textContent = labels[stage - 1];
+      $('training-progress').className = stage === 4 ? 'pill success' : 'pill';
+      $('reason-check').hidden = stage !== 2;
+      $('transfer-check').hidden = stage !== 3;
+      $('chat-form').hidden = stage === 4;
+      $('hint').hidden = stage === 4;
+    }
 
     function message(role, text) {
       const bubble = document.createElement('div');
@@ -183,11 +244,18 @@
     function startSession(version) {
       sessionVersion = version;
       hintsShown = 1;
+      stage = 1;
+      sessionNumber += 1;
       $('session-version').textContent = `Session v${version}`;
       chat.replaceChildren();
       message('student', greedyCases[0].first);
       message('tutor', initialHint(version, greedyCases[0].first).text);
       answer.value = '';
+      $('reason-choice').value = '';
+      $('transfer-score').value = '';
+      $('transfer-choice').value = '';
+      renderStage();
+      renderEvidence();
     }
 
     function nextHint() {
@@ -226,6 +294,14 @@
       if (!reasoning) return;
       message('student', reasoning);
       answer.value = '';
+      if (/\b10\b|\bglouton\b|plus (?:grand|gros)/i.test(reasoning) && /\?|forcément optimal|meilleur choix/i.test(reasoning) && sessionNumber > 1) {
+        recurringSessions.add(sessionNumber);
+        renderEvidence();
+      }
+      if (stage === 1) {
+        stage = 2;
+        renderStage();
+      }
       if (/\b12\b/.test(reasoning) && /\b11\b/.test(reasoning)) {
         message('tutor', 'Quels créneaux produisent chacun de ces deux totaux ? Vérifie qu’ils ne sont pas consécutifs dans chaque plan.');
       } else if (/\b12\b|6\s*\+\s*6|\b1\s*(?:et|,)\s*3\b/i.test(reasoning)) {
@@ -236,6 +312,32 @@
       } else {
         nextHint();
       }
+    });
+    $('reason-check').addEventListener('submit', event => {
+      event.preventDefault();
+      if (stage !== 2) return;
+      if ($('reason-choice').value !== 'neighbors') {
+        message('tutor', 'Reviens aux créneaux voisins du 10. Quand tu choisis ce créneau, quelles possibilités disparaissent ?');
+        $('status').textContent = 'Démarche à revoir avec le tuteur.';
+        return;
+      }
+      stage = 3;
+      renderStage();
+      message('tutor', 'Tu as identifié le coût du choix glouton. Applique maintenant le même raisonnement au nouveau cas.');
+      $('transfer-score').focus();
+    });
+    $('transfer-check').addEventListener('submit', event => {
+      event.preventDefault();
+      if (stage !== 3) return;
+      if (Number($('transfer-score').value) !== 8 || $('transfer-choice').value !== 'ends') {
+        message('tutor', 'Compare le plan qui prend le créneau du milieu et celui qui l’écarte. Quelles sélections restent possibles ?');
+        $('status').textContent = 'Nouveau cas à revoir avec le tuteur.';
+        return;
+      }
+      stage = 4;
+      renderStage();
+      message('tutor', 'Tu as expliqué le piège et réutilisé la méthode sur un nouveau cas. Ton entraînement est validé.');
+      $('status').textContent = `TD1-Q1 validé · preuve de compréhension · tuteur v${sessionVersion}.`;
     });
     $('hint').addEventListener('click', nextHint);
     $('replay').addEventListener('click', () => {
@@ -257,15 +359,14 @@
     });
     for (const button of document.querySelectorAll('[data-jump]')) {
       button.addEventListener('click', () => {
-        for (const item of document.querySelectorAll('[data-jump]')) item.setAttribute('aria-pressed', String(item === button));
+        for (const item of document.querySelectorAll('[data-jump]')) {
+          item.setAttribute('aria-pressed', String(item === button));
+          $(item.dataset.jump).hidden = item !== button;
+        }
         $(button.dataset.jump).focus({ preventScroll: true });
         $(button.dataset.jump).scrollIntoView({ block: 'start' });
       });
     }
-    $('count-sessions').textContent = seedCases.length;
-    $('count-cards').textContent = demoCases.length;
-    $('count-greedy').textContent = `${greedyCases.length} / ${seedCases.length}`;
-    $('count-greedy-rate').textContent = new Intl.NumberFormat('fr-FR', { style: 'percent' }).format(greedyCases.length / seedCases.length);
     startSession(1);
   </script>
 </body>
