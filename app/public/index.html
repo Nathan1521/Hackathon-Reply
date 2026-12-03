@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Déclic · Tuteur de cours</title>
+  <link rel="stylesheet" href="/declic.css">
+  <script type="module" src="/declic.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="wordmark" href="/">Déclic</a>
+      <nav aria-label="Espaces"><a href="/t/algo" id="student-nav">Élève</a><a href="/prof" id="teacher-nav">Enseignant</a></nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <p id="status" role="status" hidden></p>
+    <section id="student" hidden>
+      <div class="page-title"><div><p class="context">Espace élève</p><h1 id="course-title">Entraînement</h1></div><span class="tag" id="session-version">Skill du prof</span></div>
+      <div class="two-col">
+        <aside class="exercise">
+          <h2>Exercice</h2><p id="exercise"></p>
+          <ol class="steps"><li id="progress-chat">Proposer une démarche</li><li id="progress-check">Résoudre un nouveau cas</li></ol>
+          <button type="button" class="quiet" id="restart">Nouvelle séance</button>
+        </aside>
+        <div class="frame">
+          <h2>Tuteur du cours</h2>
+          <p id="tutor-mode" class="subtle"></p>
+          <div class="chat" id="messages" role="log" aria-label="Conversation avec le tuteur"></div>
+          <form id="chat-form" class="compose">
+            <label class="sr" for="student-message">Ta démarche ou ta question</label>
+            <input id="student-message" maxlength="1800" placeholder="Ta démarche ou ta question…" required>
+            <button type="submit">Envoyer</button>
+          </form>
+          <form id="assessment" class="assessment" hidden>
+            <h2>Nouveau cas</h2>
+            <p id="check-question"></p>
+            <label>Ta réponse<select id="check-answer" required></select></label>
+            <label id="check-reason-label">Ta justification</label><select id="check-reason" aria-labelledby="check-reason-label" required></select>
+            <p id="check-feedback" role="status"></p>
+            <button type="submit">Valider l’entraînement</button>
+          </form>
+          <div id="completed" class="notice" role="status" hidden><strong>Entraînement validé</strong><p>Tu as réussi le nouveau cas et justifié ta réponse.</p></div>
+        </div>
+      </div>
+    </section>
+    <section id="teacher" hidden>
+      <div class="page-title"><div><p class="context">Espace enseignant</p><h1>Vos tuteurs de cours</h1></div><button id="logout" class="quiet" type="button" hidden>Se déconnecter</button></div>
+      <form class="frame narrow" id="login" hidden>
+        <label>Mot de passe enseignant<input id="teacher-password" type="password" autocomplete="current-password" required></label>
+        <button type="submit">Se connecter</button>
+      </form>
+      <div id="workspace" hidden>
+        <div id="courses" class="courses"></div>
+        <details class="frame" id="create-course">
+          <summary>Créer un tuteur</summary>
+          <form id="materials" class="flow">
+            <label>Nom du cours<input id="course-name" maxlength="120" required></label>
+            <label>Documents de cours<input id="documents" type="file" accept=".txt,.md,text/plain,text/markdown" multiple></label>
+            <label>Ou coller le contenu du cours<textarea id="pasted" rows="4" maxlength="25000"></textarea></label>
+            <button type="submit">Commencer l’entretien</button>
+          </form>
+          <form id="interview" class="flow" hidden>
+            <p id="interview-step" class="context"></p>
+            <label id="interview-question" for="teacher-answer"></label>
+            <textarea id="teacher-answer" rows="3" required maxlength="1000"></textarea>
+            <div class="actions"><button type="submit" id="next-question">Continuer</button><button type="button" id="previous-question" class="quiet">Retour</button></div>
+          </form>
+          <form id="draft" class="flow" hidden>
+            <h2>Vérifier le brouillon</h2>
+            <p class="subtle" id="design-status"></p>
+            <button type="button" class="quiet" id="draft-model" hidden>Générer avec l’IA</button>
+            <label>Énoncé de l’entraînement<textarea id="draft-exercise" rows="3" maxlength="5000" required></textarea></label>
+            <label>Question sur le nouveau cas<input id="draft-question" maxlength="1000" required></label>
+            <div id="draft-options" class="choice-fields"></div>
+            <label>Question de justification<input id="draft-reason-question" maxlength="1000" required></label>
+            <div id="draft-reasons" class="choice-fields"></div>
+            <label>Indice en cas d’erreur<input id="draft-hint" maxlength="500" required></label>
+            <button type="submit">Publier le skill v1</button>
+          </form>
+        </details>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

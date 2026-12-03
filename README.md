@@ -2,7 +2,9 @@
 
 > **Le prof crée en 20 minutes le skill de sa matière ; ses élèves l'utilisent ; chaque erreur d'élève rend le skill meilleur — et le prof garde la main.**
 
-Nom du produit : **à définir** (voir [`docs/02_produit.md`](docs/02_produit.md)).
+Nom du produit : **Déclic**.
+
+Le prototype est testable localement avec Node.js. Voir [le lancement et le parcours de démo](app/README.md).
 
 ## Le sujet
 
