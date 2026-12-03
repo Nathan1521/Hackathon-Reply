@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import SiteNav from "@/components/SiteNav";
+import TreeGrowth from "@/components/TreeGrowth";
 import { ButtonLink, LogoMark } from "@/components/ui";
 import Hero from "@/components/landing/Hero";
 import Bento from "@/components/landing/Bento";
@@ -44,7 +45,8 @@ export default function Home() {
     <>
       <SmoothScroll />
       <SiteNav />
-      <main className="flex-1">
+      <main className="relative isolate flex-1">
+        <TreeGrowth />
         <Hero />
 
         {/* Bandeaux croisés */}
