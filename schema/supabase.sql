@@ -1,3 +1,7 @@
+-- Schéma initial (conception). Le schéma réellement déployé, avec les colonnes ajoutées
+-- (slug, settings, source, resolution, to_version…), est appliqué dans le projet Supabase
+-- `hackathon-reply` ; voir app/README.md et app/scripts/seed.ts.
+
 -- Schéma de la base (Supabase / Postgres)
 
 create table courses (
