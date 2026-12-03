@@ -1,0 +1,183 @@
+{
+  "exercise_ref": "TD1-Q1",
+  "notion": "programmation dynamique",
+  "synthetic": true,
+  "sessions": [
+    {
+      "id": "demo-01",
+      "messages": [
+        {
+          "role": "student",
+          "content": "Je prends le 10 en premier parce que c'est le plus grand. C'est forcément optimal."
+        },
+        {
+          "role": "tutor",
+          "content": "Que deviennent les deux voisins du créneau de valeur 10 ? Peuvent-ils être retenus ensemble dans un autre plan ?"
+        },
+        {
+          "role": "student",
+          "content": "Ah oui, 1 et 3 ne se touchent pas. Ils font 12 contre 11 avec 2 et 4."
+        }
+      ],
+      "expected_cards": [
+        {
+          "notion": "programmation dynamique",
+          "exercice": "TD1-Q1",
+          "type": "erreur_conceptuelle",
+          "description": "Suppose qu'un choix local maximal garantit l'optimum global.",
+          "extrait": [
+            "Je prends le 10 en premier parce que c'est le plus grand. C'est forcément optimal."
+          ],
+          "resolution": "apres_indice_1",
+          "nb_indices": 1
+        }
+      ]
+    },
+    {
+      "id": "demo-02",
+      "messages": [
+        {
+          "role": "student",
+          "content": "Tant que je prends le plus gros gain encore possible à chaque tour, le total ne peut pas être pire."
+        },
+        {
+          "role": "tutor",
+          "content": "Écris d'abord les deux créneaux que ton premier choix rend indisponibles."
+        },
+        {
+          "role": "student",
+          "content": "Le premier et le troisième. Mais je peux encore prendre le dernier."
+        },
+        {
+          "role": "tutor",
+          "content": "Compare le total de ce plan à la somme des deux créneaux écartés s'ils sont compatibles."
+        },
+        {
+          "role": "student",
+          "content": "Ils sont compatibles. Le plan glouton fait 11, et les deux créneaux écartés font 12."
+        }
+      ],
+      "expected_cards": [
+        {
+          "notion": "programmation dynamique",
+          "exercice": "TD1-Q1",
+          "type": "erreur_conceptuelle",
+          "description": "Confond gains locaux maximums et somme optimale.",
+          "extrait": [
+            "Tant que je prends le plus gros gain encore possible à chaque tour, le total ne peut pas être pire."
+          ],
+          "resolution": "apres_indice_2",
+          "nb_indices": 2
+        }
+      ]
+    },
+    {
+      "id": "demo-03",
+      "messages": [
+        {
+          "role": "student",
+          "content": "Prendre le 10 garantit le meilleur score parce qu'aucun autre créneau ne vaut autant."
+        },
+        {
+          "role": "tutor",
+          "content": "Si le créneau 2 était écarté, qu'est-ce que tu pourrais prendre autour de lui ?"
+        },
+        {
+          "role": "student",
+          "content": "Je ne vois toujours pas comment faire mieux."
+        }
+      ],
+      "expected_cards": [
+        {
+          "notion": "programmation dynamique",
+          "exercice": "TD1-Q1",
+          "type": "erreur_conceptuelle",
+          "description": "Juge le choix optimal à partir d'une seule valeur.",
+          "extrait": [
+            "Prendre le 10 garantit le meilleur score parce qu'aucun autre créneau ne vaut autant."
+          ],
+          "resolution": "non_resolu",
+          "nb_indices": 1
+        }
+      ]
+    },
+    {
+      "id": "demo-04",
+      "messages": [
+        {
+          "role": "student",
+          "content": "Si je prends le créneau i, ce cas vaut F(i-1) + a_i."
+        },
+        {
+          "role": "tutor",
+          "content": "Dans ce plan, quels créneaux pourraient déjà être inclus dans F(i-1) ?"
+        },
+        {
+          "role": "student",
+          "content": "Il peut inclure i-1, qui est incompatible avec i. Il faut donc F(i-2) + a_i."
+        }
+      ],
+      "expected_cards": [
+        {
+          "notion": "programmation dynamique",
+          "exercice": "TD1-Q1",
+          "type": "erreur_conceptuelle",
+          "description": "Réutilise un état qui peut contenir le voisin interdit.",
+          "extrait": [
+            "Si je prends le créneau i, ce cas vaut F(i-1) + a_i."
+          ],
+          "resolution": "apres_indice_1",
+          "nb_indices": 1
+        }
+      ]
+    },
+    {
+      "id": "demo-05",
+      "messages": [
+        {
+          "role": "student",
+          "content": "Pour F(3), j'ai max(10, 6 + 6) = 11."
+        },
+        {
+          "role": "tutor",
+          "content": "Revérifie juste la somme dans le deuxième terme."
+        },
+        {
+          "role": "student",
+          "content": "6 + 6 fait 12, donc F(3) vaut 12."
+        }
+      ],
+      "expected_cards": [
+        {
+          "notion": "programmation dynamique",
+          "exercice": "TD1-Q1",
+          "type": "erreur_execution",
+          "description": "Calcule incorrectement la somme des deux 6.",
+          "extrait": [
+            "Pour F(3), j'ai max(10, 6 + 6) = 11."
+          ],
+          "resolution": "apres_indice_1",
+          "nb_indices": 1
+        }
+      ]
+    },
+    {
+      "id": "demo-06",
+      "messages": [
+        {
+          "role": "student",
+          "content": "Le glouton obtient 11 avec les créneaux 2 et 4. Je peux obtenir 12 avec 1 et 3."
+        },
+        {
+          "role": "tutor",
+          "content": "Comment décrirais-tu les deux cas de ta récurrence ?"
+        },
+        {
+          "role": "student",
+          "content": "J'écarte i et garde F(i-1), ou je prends i et j'ajoute a_i à F(i-2). Je prends le max."
+        }
+      ],
+      "expected_cards": []
+    }
+  ]
+}
