@@ -11,13 +11,13 @@ export default function Home() {
     <>
       <SmoothScroll />
       <SiteNav />
-      <main className="flex-1">
+      <main className="relative z-10 flex-1">
         <Hero />
 
-        <section className="mx-auto max-w-5xl px-5 py-28 text-center md:px-8">
+        <section className="mx-auto max-w-6xl px-5 py-28 md:px-8">
           <SplitReveal
             text="L'IA, vos élèves l'utilisent déjà. La question, c'est de savoir s'ils l'utilisent *pour apprendre.*"
-            className="font-serif text-[clamp(28px,4vw,54px)] leading-[1.08]"
+            className="max-w-[640px] font-serif text-[clamp(28px,3.6vw,50px)] leading-[1.08] lg:max-w-[55%]"
           />
         </section>
 
@@ -27,7 +27,7 @@ export default function Home() {
         </section>
 
         <section className="border-t border-line">
-          <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-8 px-5 py-24 md:flex-row md:items-center md:px-8">
+          <div className="mx-auto flex max-w-6xl flex-col items-start gap-8 px-5 py-24 md:px-8">
             <SplitReveal text="Votre prochain TD peut avoir son tuteur *ce soir.*" className="max-w-2xl font-serif text-[clamp(30px,4vw,54px)] leading-[1.02]" />
             <Magnetic>
               <ButtonLink href="/onboarding" size="lg" variant="warm" className="h-14 px-8 text-[16px] font-semibold">
@@ -38,8 +38,8 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-[13px] text-muted md:px-8">
+      <footer className="relative z-10 border-t border-line">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-3 px-5 py-8 text-[13px] text-muted md:px-8">
           <span className="flex items-center gap-2 font-serif text-[16px] text-ink">
             <LogoMark />
             <span>

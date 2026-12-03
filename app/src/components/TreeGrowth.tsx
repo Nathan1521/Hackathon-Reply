@@ -1,20 +1,25 @@
 "use client";
 
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef } from "react";
 
-// Arbre qui pousse au défilement (80 images, branche codex/scroll-tree).
-// Repris et adapté : la progression suit une section précise de la page
-// (« Comment ça marche ») et l'arbre est affiché en petit.
+// Arbre qui pousse au défilement de toute la page (80 images HD de la branche
+// codex/scroll-tree-hd, nettoyées : liseré saturé et halo gris retirés).
+// Il fait partie de la page et défile avec elle. Il pousse pendant qu'il traverse
+// l'écran : graine quand il apparaît en bas, arbre complet quand il arrive en haut.
 const FRAME_COUNT = 80;
+const FW = 940;
+const FH = 825;
 const frameUrl = (i: number) => `/tree-growth/${String(i).padStart(3, "0")}.webp`;
 
-export default function TreeGrowth({ track, className = "" }: { track: RefObject<HTMLElement | null>; className?: string }) {
+export default function TreeGrowth({ className = "", canvasClassName = "" }: { className?: string; canvasClassName?: string }) {
+  const wrap = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const canvas = ref.current;
+    const box = wrap.current;
     const ctx = canvas?.getContext("2d");
-    if (!canvas || !ctx) return;
+    if (!canvas || !box || !ctx) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const frames = new Map<number, HTMLImageElement>();
     const pending = new Set<number>();
@@ -28,14 +33,15 @@ export default function TreeGrowth({ track, className = "" }: { track: RefObject
       for (const i of frames.keys()) if (nearest < 0 || Math.abs(i - target) < Math.abs(nearest - target)) nearest = i;
       const f = frames.get(nearest);
       if (!f || nearest === painted) return;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(f, 0, 0, canvas.width, canvas.height);
+      ctx.clearRect(0, 0, FW, FH);
+      ctx.drawImage(f, 0, 0, FW, FH);
       painted = nearest;
     };
     const load = (i: number) => {
       if (frames.has(i) || pending.has(i)) return;
       const img = new Image();
       pending.add(i);
+      img.decoding = "async";
       img.onload = () => {
         if (disposed) return;
         pending.delete(i);
@@ -45,20 +51,19 @@ export default function TreeGrowth({ track, className = "" }: { track: RefObject
       img.onerror = () => pending.delete(i);
       img.src = frameUrl(i);
     };
+
     const update = () => {
       raf = 0;
-      const el = track.current;
-      let p = 1;
-      if (el && !reduce) {
-        const b = el.getBoundingClientRect();
-        const vh = window.innerHeight;
-        // 0 quand le haut de la section arrive au milieu de l'écran, 1 quand son bas y arrive
-        p = Math.min(1, Math.max(0, (vh * 0.6 - b.top) / Math.max(1, b.height - vh * 0.3)));
-      }
-      target = Math.round(p * (FRAME_COUNT - 1));
-      for (const i of frames.keys()) if (Math.abs(i - target) > 20) frames.delete(i);
+      if (!box.offsetParent) return; // version masquée (mobile / desktop) : rien à charger
+      // 0 quand le haut de l'arbre entre par le bas de l'écran, 1 quand il atteint 20 % du haut
+      const vh = window.innerHeight;
+      const top = box.getBoundingClientRect().top;
+      const g = reduce ? 1 : Math.min(1, Math.max(0, (vh - top) / (vh * 0.8)));
+      target = Math.round(g * (FRAME_COUNT - 1));
+
+      for (const i of frames.keys()) if (Math.abs(i - target) > 30) frames.delete(i);
       load(target);
-      for (let o = 1; o <= 6; o++) {
+      for (let o = 1; o <= 14; o++) {
         if (target + o < FRAME_COUNT) load(target + o);
         if (target - o >= 0) load(target - o);
       }
@@ -76,7 +81,11 @@ export default function TreeGrowth({ track, className = "" }: { track: RefObject
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
     };
-  }, [track]);
+  }, []);
 
-  return <canvas ref={ref} aria-hidden width={640} height={562} className={className} />;
+  return (
+    <div ref={wrap} aria-hidden className={"pointer-events-none " + className}>
+      <canvas ref={ref} width={FW} height={FH} className={"block h-auto w-full " + canvasClassName} />
+    </div>
+  );
 }

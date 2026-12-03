@@ -85,7 +85,10 @@ export default function Flow() {
   const fill = useSpring(scrollYProgress, { stiffness: 120, damping: 24 });
 
   return (
-    <div className="grid gap-12 md:grid-cols-[1fr_300px] md:gap-16">
+    <div className="relative">
+      {/* l'arbre défile avec la page, à droite des étapes, et pousse en traversant l'écran */}
+      <TreeGrowth className="absolute right-[-2vw] top-[22%] hidden w-[44%] max-w-[620px] md:block" />
+      <div className="max-w-[640px] md:max-w-[54%]">
       <div ref={ref} className="relative">
         {/* fil qui se remplit au défilement */}
         <div className="absolute bottom-10 left-[19px] top-5 w-px bg-line-2" />
@@ -114,12 +117,8 @@ export default function Flow() {
           </div>
         </Reveal>
       </div>
-      <div className="hidden md:block">
-        <div className="sticky top-32">
-          <TreeGrowth track={ref} className="h-auto w-full [mask-image:radial-gradient(ellipse_at_center,#000_58%,transparent_74%)]" />
-          <p className="mt-2 text-center text-[13px] text-muted">Chaque erreur remontée fait grandir le tuteur.</p>
-        </div>
       </div>
+      <TreeGrowth className="mx-auto mt-12 w-[90%] max-w-[420px] md:hidden" />
     </div>
   );
 }
