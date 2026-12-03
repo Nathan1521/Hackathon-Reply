@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7fb">
+  <title>Déclic — Aperçu du tuteur</title>
+  <style>
+    :root{color-scheme:light;--bg:#f6f7fb;--paper:#fff;--ink:#172248;--text:#34415d;--muted:#586481;--line:#e4e8f2;--blue:#3849db;--blue-soft:#eef0ff;--green:#16694f;--green-soft:#e7f6ef;--warm:#8d3c27;--warm-soft:#fbeee8;--radius:18px}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    button,input{font:inherit}
+    button{cursor:pointer}
+    button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+    [hidden]{display:none!important}
+    .wrap{width:min(1160px,calc(100% - 64px));margin-inline:auto}
+    header{background:var(--paper);border-bottom:1px solid var(--line)}
+    header .wrap{min-height:70px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.05em;font-size:26px}
+    .brand-mark{position:relative;width:28px;height:28px;border-radius:8px;background:var(--blue)}
+    .brand-mark::after,.brand-mark::before{content:"";position:absolute;left:8px;top:7px;width:7px;height:14px;background:white;border-radius:1px;transform:skewX(-19deg)}
+    .brand-mark::after{left:16px;top:10px;width:4px;height:8px;opacity:.65}
+    .simulation{font-size:13px;font-weight:600;color:var(--muted);text-align:right}
+    .hero{margin:37px 0 24px;display:flex;align-items:end;justify-content:space-between;gap:20px}
+    .eyebrow{margin:0 0 4px;color:var(--blue);font-size:13px;font-weight:750;letter-spacing:.085em;text-transform:uppercase}
+    h1,h2,h3,p{margin:0}
+    h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(34px,5vw,60px);font-weight:500;line-height:1.04;letter-spacing:-.06em}
+    .leader{margin-top:11px;color:var(--muted);font-size:15px}
+    .switch{display:none}
+    .panels{display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,.86fr);gap:22px;align-items:start}
+    .panel{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+    .panel-head{padding:18px 22px 15px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line)}
+    .panel-head h2{font-size:18px;letter-spacing:-.03em}
+    .panel-content{padding:20px 22px 22px}
+    .pill{display:inline-flex;align-items:center;white-space:nowrap;min-height:27px;padding:2px 9px;border-radius:6px;background:var(--blue-soft);color:#2e3bb5;font-size:13px;font-weight:750}
+    .pill.success{background:var(--green-soft);color:var(--green)}
+    .pill.warm{background:var(--warm-soft);color:var(--warm)}
+    .problem{padding:15px 16px;border:1px solid var(--line);border-radius:12px;background:#fafbff}
+    .problem h3{font-size:16px;letter-spacing:-.02em}
+    .problem p{color:var(--text);font-size:14px;margin-top:3px}
+    .tiles{display:flex;gap:7px;margin-top:10px}
+    .tile{display:grid;place-items:center;min-width:36px;height:30px;border:1px solid #dfe4f8;border-radius:6px;background:white;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+    .chat{height:230px;overflow:auto;display:flex;flex-direction:column;align-items:start;gap:10px;padding:15px 1px 5px;scrollbar-color:#d8dced transparent}
+    .message{max-width:92%;padding:10px 12px;border-radius:10px;background:#f0f2f8;color:var(--ink);font-size:14px;overflow-wrap:anywhere;white-space:pre-wrap}
+    .message.student{align-self:end;background:var(--blue);color:white;border-bottom-right-radius:3px}
+    .message.tutor{border-bottom-left-radius:3px}
+    .speaker{display:block;font-size:12px;font-weight:800;opacity:.88;margin-bottom:3px}
+    .compose{display:flex;gap:8px;margin-top:12px}
+    .compose input{width:100%;min-width:0;padding:10px 11px;border:1px solid #cdd4e7;border-radius:9px;color:var(--ink);font-size:14px}
+    .button{border:1px solid transparent;border-radius:9px;padding:9px 13px;background:var(--blue);color:white;font-size:14px;font-weight:750;white-space:nowrap}
+    .button:hover{background:#2939c5}
+    .button.secondary{color:var(--blue);border-color:#dfe3f7;background:white}
+    .button.secondary:hover{background:var(--blue-soft)}
+    .button:disabled{background:var(--green-soft);color:var(--green);cursor:default}
+    .chat-tools{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+    .text-button{border:0;background:none;color:var(--blue);padding:3px 0;font-size:14px;font-weight:750;text-align:left}
+    .text-button:hover{text-decoration:underline}
+    .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:16px}
+    .stat{min-width:0;background:#f6f7fc;border-radius:9px;padding:9px 10px 8px}
+    .stat b{display:block;font-size:24px;line-height:1.2;letter-spacing:-.06em;font-variant-numeric:tabular-nums}
+    .stat span{color:var(--muted);font-size:12px;font-weight:650}
+    .signal{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:10px 0;border-top:1px solid var(--line)}
+    .signal strong{font-size:14px;letter-spacing:-.02em}
+    .signal small{color:var(--muted);font-size:13px}
+    .signal small:last-child{grid-column:1/-1}
+    .signal b{font-size:14px;font-variant-numeric:tabular-nums}
+    .patch{border-radius:12px;border:1px solid #dce1fa;background:#f4f5ff;padding:14px;margin-top:13px}
+    .patch h3{font-size:15px;margin-top:7px}
+    .patch p{margin:5px 0 10px;color:var(--text);font-size:14px}
+    .patch .button{width:100%;white-space:normal}
+    .compare{margin-top:13px;padding:12px;border-radius:11px;border:1px solid var(--line)}
+    .compare h3{font-size:15px}
+    .compare p{font-size:13px;color:var(--muted);margin:3px 0 7px}
+    .bars{display:grid;grid-template-columns:auto 1fr auto;gap:5px 9px;align-items:center;font-size:13px;font-weight:700}
+    .bar{height:8px;overflow:hidden;border-radius:4px;background:#e9edfa}
+    .bar > i{display:block;height:100%;background:var(--blue);border-radius:inherit}
+    .page-foot{padding:15px 0 25px;color:var(--muted);font-size:13px}
+    @media(max-width:770px){.wrap{width:calc(100% - 28px)} header .wrap{min-height:58px}.hero{margin:25px 0 17px}.eyebrow{font-size:12px}.leader{font-size:14px}.switch{display:flex;margin-bottom:12px;gap:5px}.switch button[aria-pressed="true"]{background:var(--blue-soft);border-color:#cdd4fc}.panels{grid-template-columns:1fr;gap:15px}.panel-head{padding:14px 15px}.panel-content{padding:15px}.chat{height:188px}.simulation{font-size:12px}}
+    @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+  </style>
+</head>
+<body>
+  <header><div class="wrap">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Déclic</div>
+    <span class="simulation">Simulation locale · réponses scénarisées</span>
+  </div></header>
+  <main class="wrap">
+    <div class="hero"><div>
+      <p class="eyebrow">Algorithmique · TD1-Q1</p>
+      <h1>Glouton ou dynamique&nbsp;?</h1>
+      <p class="leader">Repérez une erreur, validez un correctif et rejouez la séance.</p>
+    </div></div>
+    <nav class="switch" aria-label="Aller à un espace">
+      <button class="button secondary" type="button" data-jump="student" aria-pressed="true">Élève</button>
+      <button class="button secondary" type="button" data-jump="teacher" aria-pressed="false">Enseignant</button>
+    </nav>
+    <div class="panels">
+      <section id="student" class="panel" aria-labelledby="student-heading" tabindex="-1">
+        <div class="panel-head"><h2 id="student-heading">Espace élève</h2><span id="session-version" class="pill">Session v1</span></div>
+        <div class="panel-content">
+          <div class="problem">
+            <h3>Programmer des animations</h3>
+            <p>Maximisez les points sans choisir deux créneaux consécutifs.</p>
+            <div class="tiles" aria-label="Scores des quatre créneaux : 6, 10, 6, 1">
+              <span class="tile">6</span><span class="tile">10</span><span class="tile">6</span><span class="tile">1</span>
+            </div>
+          </div>
+          <div id="chat" class="chat" role="log" aria-label="Conversation avec le tuteur"></div>
+          <form id="chat-form" class="compose">
+            <input id="answer" aria-label="Votre raisonnement" placeholder="Votre raisonnement…" maxlength="600" autocomplete="off" required>
+            <button type="submit" class="button">Envoyer</button>
+          </form>
+          <div class="chat-tools">
+            <button id="hint" class="text-button" type="button">Demander un indice</button>
+            <button id="replay" class="button secondary" type="button">Rejouer en v1</button>
+          </div>
+        </div>
+      </section>
+      <section id="teacher" class="panel" aria-labelledby="teacher-heading" tabindex="-1">
+        <div class="panel-head"><h2 id="teacher-heading">Espace enseignant</h2><span id="published-version" class="pill success">v1 publiée</span></div>
+        <div class="panel-content">
+          <div class="stats" aria-label="Bilan des séances simulées">
+            <div class="stat"><b id="count-sessions">6</b><span>Séances</span></div>
+            <div class="stat"><b id="count-cards">5</b><span>Fiches</span></div>
+            <div class="stat"><b id="count-greedy-rate">50&nbsp;%</b><span>Piège glouton</span></div>
+          </div>
+          <div class="signal"><strong>Choix glouton supposé optimal</strong><b id="count-greedy">3 / 6</b><small>« Je prends le 10 en premier parce que c’est le plus grand. »</small></div>
+          <div class="signal"><strong>Mauvais état de la récurrence</strong><b>1 / 6</b></div>
+          <div class="signal"><strong>Erreur de calcul</strong><b>1 / 6</b></div>
+          <div class="patch">
+            <span id="patch-state" class="pill warm">À valider</span>
+            <h3>Faire comparer les deux plans</h3>
+            <p>Quand l’élève choisit la plus grande valeur, lui faire comparer les créneaux qu’il écarte et les totaux des deux plans.</p>
+            <button id="approve" class="button" type="button">Valider et publier la v2</button>
+          </div>
+          <div id="compare" class="compare" hidden>
+            <h3>Premier indice ciblé</h3>
+            <p>Trois cas simulés par version. L’indice doit inviter à comparer les deux plans sans livrer le total.</p>
+            <div class="bars" id="comparison-bars"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div class="page-foot" id="status" role="status">Les six séances de référence sont fictives.</div>
+  </main>
+  <script>
+    const seedCases = [
+      { kind: 'greedy', first: 'Je prends le 10 en premier parce que c’est le plus grand. C’est forcément optimal.' },
+      { kind: 'greedy', first: 'Tant que je prends le plus gros gain encore possible à chaque tour, le total ne peut pas être pire.' },
+      { kind: 'greedy', first: 'Prendre le 10 garantit le meilleur score parce qu’aucun autre créneau ne vaut autant.' },
+      { kind: 'recurrence' }, { kind: 'arithmetic' }, { kind: null }
+    ];
+    const greedyCases = seedCases.filter(item => item.kind === 'greedy');
+    const demoCases = seedCases.filter(item => item.kind !== null);
+    const firstHint = {
+      1: { text: 'Quels créneaux sont encore disponibles si tu commences par le 10 ?', comparesPlans: false },
+      2: { text: 'Si tu prends le 10, quels créneaux de part et d’autre sont écartés ? Peux-tu retenir ces deux créneaux ensemble dans un autre plan ? Compare le total des deux plans.', comparesPlans: true }
+    };
+
+    const $ = id => document.getElementById(id);
+    const chat = $('chat');
+    const answer = $('answer');
+    let publishedVersion = 1;
+    let sessionVersion = 1;
+    let hintsShown = 0;
+
+    function message(role, text) {
+      const bubble = document.createElement('div');
+      bubble.className = `message ${role}`;
+      const speaker = document.createElement('span');
+      speaker.className = 'speaker';
+      speaker.textContent = role === 'tutor' ? 'Tuteur' : 'Élève';
+      bubble.append(speaker, document.createTextNode(text));
+      chat.append(bubble);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function initialHint(version, reasoning) {
+      if (/\b10\b|(?:plus (?:grand|gros))|glouton/i.test(reasoning)) return firstHint[version];
+      return { text: 'Propose deux créneaux non consécutifs puis additionne leurs points. Quel autre plan peux-tu comparer ?', comparesPlans: false };
+    }
+
+    function startSession(version) {
+      sessionVersion = version;
+      hintsShown = 1;
+      $('session-version').textContent = `Session v${version}`;
+      chat.replaceChildren();
+      message('student', greedyCases[0].first);
+      message('tutor', initialHint(version, greedyCases[0].first).text);
+      answer.value = '';
+    }
+
+    function nextHint() {
+      const hints = [
+        initialHint(sessionVersion, greedyCases[0].first).text,
+        'Écris les numéros des voisins du créneau choisi. Combien de points rapportent-ils ensemble ?',
+        'Compare le plan qui commence par le deuxième créneau à celui qui retient les premier et troisième créneaux. Écris les deux sommes.'
+      ];
+      message('tutor', hints[Math.min(hintsShown, hints.length - 1)]);
+      hintsShown += 1;
+    }
+
+    function renderComparison() {
+      const bars = $('comparison-bars');
+      bars.replaceChildren();
+      for (const version of [1, 2]) {
+        const score = greedyCases.filter(item => initialHint(version, item.first).comparesPlans).length;
+        const label = document.createElement('span');
+        label.textContent = `v${version}`;
+        const track = document.createElement('div');
+        track.className = 'bar';
+        track.setAttribute('aria-hidden', 'true');
+        const fill = document.createElement('i');
+        fill.style.width = `${100 * score / greedyCases.length}%`;
+        track.append(fill);
+        const value = document.createElement('span');
+        value.textContent = `${score} / ${greedyCases.length}`;
+        bars.append(label, track, value);
+      }
+      $('compare').hidden = false;
+    }
+
+    $('chat-form').addEventListener('submit', event => {
+      event.preventDefault();
+      const reasoning = answer.value.trim();
+      if (!reasoning) return;
+      message('student', reasoning);
+      answer.value = '';
+      if (/\b12\b/.test(reasoning) && /\b11\b/.test(reasoning)) {
+        message('tutor', 'Quels créneaux produisent chacun de ces deux totaux ? Vérifie qu’ils ne sont pas consécutifs dans chaque plan.');
+      } else if (/\b12\b|6\s*\+\s*6|\b1\s*(?:et|,)\s*3\b/i.test(reasoning)) {
+        message('tutor', 'Quels créneaux donnent ce total ? Compare ce plan au plan qui commence par le 10.');
+      } else if (hintsShown === 1 && /\b10\b|plus (?:grand|gros)|glouton/i.test(reasoning)) {
+        message('tutor', initialHint(sessionVersion, reasoning).text);
+        hintsShown += 1;
+      } else {
+        nextHint();
+      }
+    });
+    $('hint').addEventListener('click', nextHint);
+    $('replay').addEventListener('click', () => {
+      startSession(publishedVersion);
+      $('status').textContent = `Nouvelle séance simulée avec le tuteur v${publishedVersion}.`;
+      answer.focus();
+    });
+    $('approve').addEventListener('click', () => {
+      if (publishedVersion === 2) return;
+      publishedVersion = 2;
+      $('published-version').textContent = 'v2 publiée';
+      $('patch-state').textContent = 'Validé';
+      $('patch-state').className = 'pill success';
+      $('approve').textContent = 'Correctif publié';
+      $('approve').disabled = true;
+      $('replay').textContent = 'Rejouer en v2';
+      $('status').textContent = 'v2 publiée. Le bouton « Rejouer en v2 » ouvre une nouvelle séance.';
+      renderComparison();
+    });
+    for (const button of document.querySelectorAll('[data-jump]')) {
+      button.addEventListener('click', () => {
+        for (const item of document.querySelectorAll('[data-jump]')) item.setAttribute('aria-pressed', String(item === button));
+        $(button.dataset.jump).focus({ preventScroll: true });
+        $(button.dataset.jump).scrollIntoView({ block: 'start' });
+      });
+    }
+    $('count-sessions').textContent = seedCases.length;
+    $('count-cards').textContent = demoCases.length;
+    $('count-greedy').textContent = `${greedyCases.length} / ${seedCases.length}`;
+    $('count-greedy-rate').textContent = new Intl.NumberFormat('fr-FR', { style: 'percent' }).format(greedyCases.length / seedCases.length);
+    startSession(1);
+  </script>
+</body>
+</html>
